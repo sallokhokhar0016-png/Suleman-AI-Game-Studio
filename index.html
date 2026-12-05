@@ -2,256 +2,444 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d14">
 <title>SULEMAN AI GAME STUDIO</title>
-
 <style>
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    padding: 20px;
+  :root {
+    --bg: #0b0d14;
+    --panel: #141826;
+    --panel-2: #1b2133;
+    --border: #2a3350;
+    --text: #e8ecf8;
+    --muted: #8f9ab8;
+    --accent: #7c5cff;
+    --accent-2: #00d4ff;
+    --danger: #ff5c7a;
+    --ok: #3ddc97;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 15% 0%, rgba(124,92,255,0.18), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(0,212,255,0.12), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     min-height: 100vh;
-    background: #080d18;
-    color: white;
-    font-family: Arial, sans-serif;
-}
-
-.container {
-    max-width: 650px;
-    margin: 30px auto;
-}
-
-.header {
-    text-align: center;
-    margin-bottom: 30px;
-}
-
-.logo {
-    font-size: 42px;
-    margin-bottom: 10px;
-}
-
-h1 {
-    color: #00eaff;
-    font-size: 27px;
-    margin: 5px;
-}
-
-.subtitle {
-    color: #9baac2;
-    font-size: 14px;
-}
-
-.card {
-    background: #121c2e;
-    border: 1px solid #263955;
-    border-radius: 18px;
-    padding: 22px;
-    box-shadow: 0 10px 35px #0008;
-}
-
-label {
+    line-height: 1.5;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { text-align: center; padding: 18px 0 8px; }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 6vw, 2.3rem);
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tagline { color: var(--muted); margin: 6px 0 0; font-size: 0.95rem; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-top: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  label.title {
     display: block;
-    margin: 17px 0 8px;
-    color: #00eaff;
-    font-weight: bold;
-}
-
-textarea, select {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+  textarea {
     width: 100%;
-    padding: 14px;
-    border: 1px solid #344762;
-    border-radius: 10px;
-    background: #091321;
-    color: white;
-    font-size: 15px;
-    outline: none;
-}
-
-textarea {
-    height: 130px;
+    min-height: 120px;
     resize: vertical;
-}
-
-button {
-    width: 100%;
-    padding: 16px;
-    margin-top: 22px;
-    border: none;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 12px;
-    background: linear-gradient(90deg,#00c6ff,#0072ff);
-    color: white;
-    font-size: 17px;
-    font-weight: bold;
+    padding: 12px;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,255,0.25); }
+  .option { margin-top: 16px; }
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg button {
+    flex: 1 1 0;
+    min-width: 90px;
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    font-size: 0.98rem;
+    font-weight: 600;
     cursor: pointer;
-}
-
-button:disabled {
-    opacity: 0.6;
-}
-
-#status {
-    margin-top: 20px;
-    color: #00eaff;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-#result {
-    display: none;
-    margin-top: 20px;
+    transition: all 0.15s ease;
+  }
+  .seg button.active {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 4px 14px rgba(124,92,255,0.4);
+  }
+  #generateBtn {
+    width: 100%;
+    margin-top: 22px;
     padding: 15px;
-    background: #091321;
-    border: 1px solid #344762;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 8px 22px rgba(124,92,255,0.45);
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  #generateBtn:active { transform: scale(0.98); }
+  #generateBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .hidden { display: none !important; }
+  #loading { text-align: center; padding: 26px 10px; }
+  .spinner {
+    width: 46px; height: 46px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    border: 4px solid var(--panel-2);
+    border-top-color: var(--accent-2);
+    border-right-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .dots::after { content: ""; animation: dots 1.4s steps(4, end) infinite; }
+  @keyframes dots {
+    0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; }
+  }
+  #loading p { margin: 0; color: var(--muted); }
+  #errorBox {
+    background: rgba(255,92,122,0.1);
+    border: 1px solid var(--danger);
+    color: #ffc2cd;
     border-radius: 12px;
+    padding: 14px;
+    margin-top: 18px;
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    line-height: 1.6;
-}
-
-.footer {
-    text-align: center;
-    margin-top: 25px;
-    color: #71819a;
-    font-size: 12px;
-}
+    word-break: break-word;
+    font-size: 0.95rem;
+  }
+  #errorBox strong { color: var(--danger); }
+  .result-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .result-head h2 { margin: 0; font-size: 1.15rem; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip {
+    font-size: 0.8rem; padding: 4px 10px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--accent-2);
+  }
+  #copyBtn {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; font-size: 0.9rem; cursor: pointer;
+  }
+  #resultText {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.98rem;
+    max-height: none;
+  }
+  .note {
+    margin-top: 12px; font-size: 0.82rem; color: var(--muted);
+    border-left: 3px solid var(--accent); padding-left: 10px;
+  }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 28px; }
+  @media (max-width: 420px) {
+    .card { padding: 14px; }
+    .seg button { min-width: 70px; padding: 11px 6px; font-size: 0.92rem; }
+  }
 </style>
 </head>
-
 <body>
+<div class="wrap">
+  <header>
+    <h1>SULEMAN AI GAME STUDIO</h1>
+    <p class="tagline">Describe your game idea and let the AI Brain plan it.</p>
+  </header>
 
-<div class="container">
+  <main class="card">
+    <label class="title" for="gameIdea">Your game idea</label>
+    <textarea id="gameIdea" placeholder="Example: Create a 3D village game where the player builds houses and farms."></textarea>
 
-    <div class="header">
-        <div class="logo">🎮</div>
-        <h1>SULEMAN AI GAME STUDIO</h1>
-        <p class="subtitle">YOUR IDEA • YOUR GAME • YOUR WORLD</p>
+    <div class="option">
+      <label class="title">Game type</label>
+      <div class="seg" id="segDimension">
+        <button type="button" data-value="2D" class="active">2D</button>
+        <button type="button" data-value="3D">3D</button>
+      </div>
     </div>
 
-    <div class="card">
-
-        <h2>Create Your Game</h2>
-
-        <label>Describe Your Game Idea</label>
-
-        <textarea id="prompt"
-        placeholder="Describe your dream game here..."></textarea>
-
-        <label>Game Type</label>
-
-        <select id="type">
-            <option value="3D">3D Game</option>
-            <option value="2D">2D Game</option>
-        </select>
-
-        <label>Graphics Quality</label>
-
-        <select id="quality">
-            <option value="Ultra HD Realistic">Ultra HD Realistic</option>
-            <option value="High Quality">High Quality</option>
-            <option value="Medium Quality">Medium Quality</option>
-            <option value="Low Quality">Low Quality</option>
-        </select>
-
-        <label>Platform</label>
-
-        <select id="platform">
-            <option value="Android">Android Mobile</option>
-            <option value="PC">PC</option>
-            <option value="Both">Android + PC</option>
-        </select>
-
-        <button id="generate" onclick="generateGame()">
-            🚀 GENERATE MY GAME
-        </button>
-
-        <div id="status"></div>
-
-        <div id="result"></div>
-
+    <div class="option">
+      <label class="title">Graphics quality</label>
+      <div class="seg" id="segQuality">
+        <button type="button" data-value="Low">Low</button>
+        <button type="button" data-value="Medium" class="active">Medium</button>
+        <button type="button" data-value="High">High</button>
+      </div>
     </div>
 
-    <div class="footer">
-        POWERED BY SULEMAN AI GAME STUDIO
+    <div class="option">
+      <label class="title">Platform</label>
+      <div class="seg" id="segPlatform">
+        <button type="button" data-value="Android" class="active">Android</button>
+        <button type="button" data-value="PC">PC</button>
+      </div>
     </div>
 
+    <button type="button" id="generateBtn">Generate</button>
+  </main>
+
+  <div id="loading" class="card hidden" aria-live="polite">
+    <div class="spinner"></div>
+    <p>AI Brain is generating<span class="dots"></span></p>
+  </div>
+
+  <div id="errorBox" class="hidden" role="alert"></div>
+
+  <section id="resultCard" class="card hidden">
+    <div class="result-head">
+      <h2>AI Brain Result</h2>
+      <button type="button" id="copyBtn">Copy</button>
+    </div>
+    <div class="chips" id="resultChips"></div>
+    <div id="resultText"></div>
+    <div class="note">
+      This is an AI-written game design plan. A playable game or an APK file is not generated yet.
+    </div>
+  </section>
+
+  <footer>SULEMAN AI GAME STUDIO</footer>
 </div>
 
 <script>
+(function () {
+  "use strict";
 
-async function generateGame() {
+  var WORKER_URL = "https://suleman-ai-brain.sallokhokhar0016.workers.dev/";
+  var REQUEST_TIMEOUT_MS = 60000;
 
-    const prompt = document.getElementById("prompt").value.trim();
-    const status = document.getElementById("status");
-    const result = document.getElementById("result");
-    const button = document.getElementById("generate");
+  var state = {
+    dimension: "2D",
+    quality: "Medium",
+    platform: "Android"
+  };
 
-    if (!prompt) {
-        alert("Please describe your game idea!");
-        return;
+  var ideaInput = document.getElementById("gameIdea");
+  var generateBtn = document.getElementById("generateBtn");
+  var loadingBox = document.getElementById("loading");
+  var errorBox = document.getElementById("errorBox");
+  var resultCard = document.getElementById("resultCard");
+  var resultText = document.getElementById("resultText");
+  var resultChips = document.getElementById("resultChips");
+  var copyBtn = document.getElementById("copyBtn");
+
+  function setupSegment(containerId, key) {
+    var container = document.getElementById(containerId);
+    if (!container) { return; }
+    var buttons = container.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].addEventListener("click", function (event) {
+        var clicked = event.currentTarget;
+        for (var j = 0; j < buttons.length; j++) {
+          buttons[j].classList.remove("active");
+        }
+        clicked.classList.add("active");
+        state[key] = clicked.getAttribute("data-value");
+      });
+    }
+  }
+
+  setupSegment("segDimension", "dimension");
+  setupSegment("segQuality", "quality");
+  setupSegment("segPlatform", "platform");
+
+  function showLoading(isLoading) {
+    if (isLoading) {
+      loadingBox.classList.remove("hidden");
+      generateBtn.disabled = true;
+      generateBtn.textContent = "Generating...";
+    } else {
+      loadingBox.classList.add("hidden");
+      generateBtn.disabled = false;
+      generateBtn.textContent = "Generate";
+    }
+  }
+
+  function showError(message) {
+    errorBox.innerHTML = "";
+    var strong = document.createElement("strong");
+    strong.textContent = "Error: ";
+    errorBox.appendChild(strong);
+    errorBox.appendChild(document.createTextNode(message));
+    errorBox.classList.remove("hidden");
+  }
+
+  function clearMessages() {
+    errorBox.classList.add("hidden");
+    errorBox.innerHTML = "";
+    resultCard.classList.add("hidden");
+    resultText.textContent = "";
+    resultChips.innerHTML = "";
+  }
+
+  function addChip(text) {
+    var chip = document.createElement("span");
+    chip.className = "chip";
+    chip.textContent = text;
+    resultChips.appendChild(chip);
+  }
+
+  function showResult(text) {
+    resultText.textContent = text;
+    resultChips.innerHTML = "";
+    addChip(state.dimension);
+    addChip("Graphics: " + state.quality);
+    addChip(state.platform);
+    resultCard.classList.remove("hidden");
+    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function buildPrompt(idea) {
+    return (
+      "Game idea: " + idea + "\n" +
+      "Game type: " + state.dimension + "\n" +
+      "Graphics quality: " + state.quality + "\n" +
+      "Target platform: " + state.platform + "\n\n" +
+      "Create a clear game design plan for this idea. Include: " +
+      "1) Game concept and story, " +
+      "2) Core gameplay mechanics, " +
+      "3) Main features, " +
+      "4) Art style and graphics suggestions for the chosen quality level, " +
+      "5) Controls suited to the chosen platform, " +
+      "6) Recommended tools or engine, " +
+      "7) Step-by-step development plan."
+    );
+  }
+
+  async function generate() {
+    clearMessages();
+
+    var idea = ideaInput.value.trim();
+    if (idea === "") {
+      showError("Please write your game idea first.");
+      ideaInput.focus();
+      return;
     }
 
-    status.textContent = "⏳ Preparing your game request...";
-    result.style.display = "none";
+    showLoading(true);
 
-    button.disabled = true;
-
-    const gameType = document.getElementById("type").value;
-    const quality = document.getElementById("quality").value;
-    const platform = document.getElementById("platform").value;
-
-    const workerURL = "const workerURL = const workerURL = "https://suleman-ai-brain.sallokhokhar0016.workers.dev";
-
-    if (workerURL === "PASTE_WORKER_URL_HERE") { {
-        status.textContent =
-        "⚙️ Website design is ready! AI Brain connection will be added in the next step.";
-        button.disabled = false;
-        return;
-    }
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
 
     try {
+      var res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: buildPrompt(idea) }),
+        signal: controller.signal
+      });
 
-        const response = await fetch(workerURL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                prompt: `Create a ${gameType} game for ${platform}.
-                Graphics: ${quality}.
-                Game idea: ${prompt}.
-                Provide characters, environment, gameplay and levels.`
-            })
-        });
+      var rawText = await res.text();
+      var data = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseError) {
+        data = null;
+      }
 
-        const data = await response.json();
+      if (!res.ok) {
+        var serverMsg = "";
+        if (data && data.error) { serverMsg = data.error; }
+        if (data && data.details) { serverMsg += " (" + data.details + ")"; }
+        if (serverMsg === "") { serverMsg = "Server returned status " + res.status + "."; }
+        showError(serverMsg);
+        return;
+      }
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.error || "AI request failed");
-        }
+      if (!data) {
+        showError("The AI Brain returned an unexpected reply (not JSON). Check that the Worker code is deployed.");
+        return;
+      }
 
-        status.textContent = "✅ AI RESPONSE GENERATED!";
+      if (data.success === false) {
+        showError(data.error || "The AI Brain reported an unknown error.");
+        return;
+      }
 
-        result.textContent = typeof data.response === "string"
-            ? data.response
-            : JSON.stringify(data.response, null, 2);
+      if (typeof data.response !== "string" || data.response.trim() === "") {
+        showError("The AI Brain returned an empty response. Please try again.");
+        return;
+      }
 
-        result.style.display = "block";
+      showResult(data.response);
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        showError("The request took too long (over 60 seconds). Please try again.");
+      } else {
+        showError(
+          "Could not connect to the AI Brain. Check your internet connection, " +
+          "and make sure the Worker is deployed at: " + WORKER_URL
+        );
+      }
+    } finally {
+      clearTimeout(timer);
+      showLoading(false);
+    }
+  }
 
-    } catch (error) {
+  function copyResult() {
+    var text = resultText.textContent || "";
+    if (text === "") { return; }
 
-        status.textContent = "❌ ERROR: " + error.message;
-
+    function done() {
+      copyBtn.textContent = "Copied!";
+      setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500);
     }
 
-    button.disabled = false;
-}
+    function fallbackCopy() {
+      var temp = document.createElement("textarea");
+      temp.value = text;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand("copy"); done(); } catch (e) { copyBtn.textContent = "Copy failed"; }
+      document.body.removeChild(temp);
+    }
 
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  generateBtn.addEventListener("click", generate);
+  copyBtn.addEventListener("click", copyResult);
+})();
 </script>
-
 </body>
 </html>
