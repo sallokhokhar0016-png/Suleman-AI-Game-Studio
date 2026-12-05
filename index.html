@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SULEMAN AI GAME STUDIO</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    background: #080d18;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 650px;
+    margin: 30px auto;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.logo {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+h1 {
+    color: #00eaff;
+    font-size: 27px;
+    margin: 5px;
+}
+
+.subtitle {
+    color: #9baac2;
+    font-size: 14px;
+}
+
+.card {
+    background: #121c2e;
+    border: 1px solid #263955;
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 35px #0008;
+}
+
+label {
+    display: block;
+    margin: 17px 0 8px;
+    color: #00eaff;
+    font-weight: bold;
+}
+
+textarea, select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #344762;
+    border-radius: 10px;
+    background: #091321;
+    color: white;
+    font-size: 15px;
+    outline: none;
+}
+
+textarea {
+    height: 130px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 16px;
+    margin-top: 22px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(90deg,#00c6ff,#0072ff);
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+}
+
+#status {
+    margin-top: 20px;
+    color: #00eaff;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#result {
+    display: none;
+    margin-top: 20px;
+    padding: 15px;
+    background: #091321;
+    border: 1px solid #344762;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.footer {
+    text-align: center;
+    margin-top: 25px;
+    color: #71819a;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div class="logo">🎮</div>
+        <h1>SULEMAN AI GAME STUDIO</h1>
+        <p class="subtitle">YOUR IDEA • YOUR GAME • YOUR WORLD</p>
+    </div>
+
+    <div class="card">
+
+        <h2>Create Your Game</h2>
+
+        <label>Describe Your Game Idea</label>
+
+        <textarea id="prompt"
+        placeholder="Describe your dream game here..."></textarea>
+
+        <label>Game Type</label>
+
+        <select id="type">
+            <option value="3D">3D Game</option>
+            <option value="2D">2D Game</option>
+        </select>
+
+        <label>Graphics Quality</label>
+
+        <select id="quality">
+            <option value="Ultra HD Realistic">Ultra HD Realistic</option>
+            <option value="High Quality">High Quality</option>
+            <option value="Medium Quality">Medium Quality</option>
+            <option value="Low Quality">Low Quality</option>
+        </select>
+
+        <label>Platform</label>
+
+        <select id="platform">
+            <option value="Android">Android Mobile</option>
+            <option value="PC">PC</option>
+            <option value="Both">Android + PC</option>
+        </select>
+
+        <button id="generate" onclick="generateGame()">
+            🚀 GENERATE MY GAME
+        </button>
+
+        <div id="status"></div>
+
+        <div id="result"></div>
+
+    </div>
+
+    <div class="footer">
+        POWERED BY SULEMAN AI GAME STUDIO
+    </div>
+
+</div>
+
+<script>
+
+async function generateGame() {
+
+    const prompt = document.getElementById("prompt").value.trim();
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
+    const button = document.getElementById("generate");
+
+    if (!prompt) {
+        alert("Please describe your game idea!");
+        return;
+    }
+
+    status.textContent = "⏳ Preparing your game request...";
+    result.style.display = "none";
+
+    button.disabled = true;
+
+    const gameType = document.getElementById("type").value;
+    const quality = document.getElementById("quality").value;
+    const platform = document.getElementById("platform").value;
+
+    const workerURL = "PASTE_WORKER_URL_HERE";
+
+    if (workerURL === "PASTE_WORKER_URL_HERE") {
+        status.textContent =
+        "⚙️ Website design is ready! AI Brain connection will be added in the next step.";
+        button.disabled = false;
+        return;
+    }
+
+    try {
+
+        const response = await fetch(workerURL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                prompt: `Create a ${gameType} game for ${platform}.
+                Graphics: ${quality}.
+                Game idea: ${prompt}.
+                Provide characters, environment, gameplay and levels.`
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "AI request failed");
+        }
+
+        status.textContent = "✅ AI RESPONSE GENERATED!";
+
+        result.textContent = typeof data.response === "string"
+            ? data.response
+            : JSON.stringify(data.response, null, 2);
+
+        result.style.display = "block";
+
+    } catch (error) {
+
+        status.textContent = "❌ ERROR: " + error.message;
+
+    }
+
+    button.disabled = false;
+}
+
+</script>
+
+</body>
+</html>
