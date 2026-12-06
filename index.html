@@ -51,6 +51,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 #over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(11,13,20,.8)}
 #over p{font-size:1.3rem;font-weight:700;margin:0 0 12px}
 #again{padding:12px 22px;border:0;border-radius:12px;color:#fff;font:700 1rem inherit;background:linear-gradient(135deg,var(--a),var(--a2));cursor:pointer}
+.gbox{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--p2);border:1px solid var(--b);font-size:.88rem;color:var(--a2)}
 .hint{margin-top:10px;font-size:.82rem;color:var(--m)}
 details{margin-top:12px}
 summary{cursor:pointer;color:var(--a2)}
@@ -80,6 +81,7 @@ footer{text-align:center;color:var(--m);font-size:.8rem;margin-top:26px}
   </main>
 
   <section class="card hidden" id="stageCard">
+    <div id="genre" class="gbox hidden"></div>
     <div id="stage">
       <div id="view"></div>
       <div id="hud" class="ov"></div>
@@ -91,7 +93,7 @@ footer{text-align:center;color:var(--m);font-size:.8rem;margin-top:26px}
       <button type="button" class="ab" id="bRun">Run</button>
       <div id="over" class="hidden"><div><p id="otext"></p><button type="button" id="again">Play again</button></div></div>
     </div>
-    <div class="hint">Move: joystick or WASD. Jump: Space. Action (open chest / hit enemy): E. Run: Shift. Drag the scene to turn the camera.</div>
+    <div class="hint" id="hint">Move: joystick or WASD. Jump: Space. Action (open chest / hit enemy): E. Run: Shift. Drag the scene to turn the camera.</div>
     <div class="row"><button type="button" class="sec" id="save">Save this game</button></div>
     <details><summary>Asset report (GLB models)</summary><pre id="assetBox"></pre></details>
     <details><summary>Game spec from the AI Brain</summary><pre id="specJson"></pre></details>
@@ -119,7 +121,7 @@ var $ = function (id) { return document.getElementById(id); };
 var opt = { dim: "3D", q: "Medium", plat: "Android" };
 var cur = null, Q = "Medium";
 // Asset keys -> target size in world units (GLB files go in /models/<key>.glb)
-var FIT = { player: 1.8, house: 7, tree: 7, rock: 2.5, tower: 12, bridge: 8, cow: 1.6, enemy: 1.8, chest: 1 };
+var FIT = { player: 1.8, house: 7, tree: 7, rock: 2.5, tower: 12, bridge: 8, cow: 1.6, enemy: 1.8, chest: 1, car: 4.2 };
 
 function clamp(v, a, b, d) { v = Number(v); return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }
 function hexCol(v, d) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d; }
@@ -161,7 +163,8 @@ function stripeTex() {
 }
 var THEMES = {
   village: { g: 0x5a9e4b, sky: 0x9fd3ff }, forest: { g: 0x2f7d3a, sky: 0x8fc7ff },
-  desert: { g: 0xd8b36a, sky: 0xf2d9a0 }, snow: { g: 0xeef3f8, sky: 0xcfe4f5 }
+  desert: { g: 0xd8b36a, sky: 0xf2d9a0 }, snow: { g: 0xeef3f8, sky: 0xcfe4f5 },
+  city: { g: 0x6b7280, sky: 0xa9c4e0 }, mountain: { g: 0x6f8a5a, sky: 0x9ec3e6 }, abandoned: { g: 0x55564f, sky: 0x7d8590 }
 };
 var TIMES = {
   day: { sun: 1, hor: null, top: 0x3a7bd5, dir: [30, 50, 20], lc: 0xffffff },
@@ -183,16 +186,18 @@ function makeSky(top, hor, dir) {
 // placeholder (orange outlines) is shown instead, never passed off as a real model.
 var Assets = {
   raw: {},
-  load: function (keys) {
+  load: function (keys, cb) {
+    var done = 0, total = keys.length;
+    function tick() { done++; if (cb) cb(done, total); }
     var A = this, L = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
     return Promise.all(keys.map(function (k) {
-      if (A.raw[k] !== undefined) return null;
-      if (!L) { A.raw[k] = null; return null; }
+      if (A.raw[k] !== undefined) { tick(); return null; }
+      if (!L) { A.raw[k] = null; tick(); return null; }
       return new Promise(function (res) {
         L.load("models/" + k + ".glb",
-          function (g) { A.raw[k] = { scene: g.scene, anims: g.animations || [] }; res(); },
+          function (g) { A.raw[k] = { scene: g.scene, anims: g.animations || [] }; tick(); res(); },
           undefined,
-          function () { A.raw[k] = null; res(); });
+          function () { A.raw[k] = null; tick(); res(); });
       });
     }));
   },
@@ -234,7 +239,11 @@ var PH = {
   bridge: function (g) { g.add(mesh(new THREE.BoxGeometry(8, 0.3, 3), 0x8a6a3f, 0.15)); },
   cow: function (g) { g.add(mesh(new THREE.BoxGeometry(1.5, 0.9, 0.7), 0xf2f2f2, 0.9)); },
   enemy: function (g) { g.add(mesh(new THREE.SphereGeometry(0.7, 10, 8), 0xcc2244, 0.9)); },
-  chest: function (g) { g.add(mesh(new THREE.BoxGeometry(1, 0.7, 0.7), 0x9a6a2f, 0.35)); }
+  chest: function (g) { g.add(mesh(new THREE.BoxGeometry(1, 0.7, 0.7), 0x9a6a2f, 0.35)); },
+  car: function (g, col) {
+    g.add(mesh(new THREE.BoxGeometry(2, 0.8, 4), col || 0xcc3333, 0.7, 0.3, 0.6));
+    g.add(mesh(new THREE.BoxGeometry(1.6, 0.6, 2), 0x1a2230, 1.3, 0.1, 0.9));
+  }
 };
 function placeholder(k, col) {
   var g = new THREE.Group(); PH[k](g, col);
@@ -247,7 +256,7 @@ function placeholder(k, col) {
 /* ================= Engine ================= */
 var Engine = {
   r: null, s: null, c: null, raf: 0, paused: false, over: false, dim: "3D", yaw: 0,
-  joy: { x: 0, y: 0 }, key: { x: 0, y: 0 }, btn: { run: false }, jumpReq: false, actReq: false,
+  joy: { x: 0, y: 0 }, key: { x: 0, y: 0 }, btn: { run: false }, jumpReq: false, actReq: false, hold: { a: false, b: false },
   found: {}, miss: {},
 
   stop: function () {
@@ -271,6 +280,8 @@ var Engine = {
 
     var env = spec.environment || {}, lay = spec.layout || {}, chr = spec.character || {};
     var cm = spec.camera || {}, lt = spec.lighting || {};
+    var gp = spec.gameplay || {}, fam = spec.family || "explore", dk = clamp(gp.darkness, 0, 1, 0);
+    E.gp = gp; E.fam = fam;
     E.chr = chr; E.cmd = clamp(cm.distance, 5, 14, 9); E.cmh = clamp(cm.height, 2, 8, 4);
     var f = qual === "Low" ? 0.4 : qual === "High" ? 1 : 0.7;
     function cnt(k, max, def) { return Math.round(clamp(lay[k], 0, max, def) * f); }
@@ -278,19 +289,21 @@ var Engine = {
     var half = clamp(env.size, 60, 140, 90) / 2; E.half = half;
     var th = THEMES[env.theme] || THEMES.village, tm = TIMES[env.time] || TIMES.day;
     var hor = tm.hor != null ? tm.hor : th.sky;
+    if (dk > 0) hor = new THREE.Color(hor).multiplyScalar(1 - 0.8 * dk).getHex();
     var s = new THREE.Scene(); E.s = s;
     s.background = new THREE.Color(hor);
     var fg = clamp(lt.fog, 0, 1, 0.3);
-    s.fog = new THREE.Fog(hor, (20 + (1 - fg) * 40) * (qual === "Low" ? 0.6 : 1), (60 + (1 - fg) * 120) * (qual === "Low" ? 0.6 : 1));
+    s.fog = new THREE.Fog(hor, (20 + (1 - fg) * 40) * (qual === "Low" ? 0.6 : 1), (60 + (1 - fg) * 120) * (qual === "Low" ? 0.6 : 1) * (1 - 0.6 * dk));
     E.sunDir = new THREE.Vector3(tm.dir[0], tm.dir[1], tm.dir[2]);
-    E.dome = makeSky(tm.top, hor, E.sunDir); s.add(E.dome);
-    s.add(new THREE.HemisphereLight(0xffffff, 0x445566, clamp(lt.ambient, 0.1, 1.2, 0.6) * (qual === "Low" ? 1 : 0.7)));
-    var sun = new THREE.DirectionalLight(tm.lc, clamp(lt.sun, 0.3, 2.5, 1.2) * tm.sun * (qual === "Low" ? 1 : 1.2));
+    E.dome = makeSky(dk > 0 ? new THREE.Color(tm.top).multiplyScalar(1 - 0.8 * dk).getHex() : tm.top, hor, E.sunDir); s.add(E.dome);
+    s.add(new THREE.HemisphereLight(0xffffff, 0x445566, clamp(lt.ambient, 0.1, 1.2, 0.6) * (qual === "Low" ? 1 : 0.7) * (1 - 0.8 * dk)));
+    var sun = new THREE.DirectionalLight(tm.lc, clamp(lt.sun, 0.3, 2.5, 1.2) * tm.sun * (qual === "Low" ? 1 : 1.2) * (1 - 0.85 * dk));
     var shOn = qual !== "Low" && lt.shadows !== false;
     r.shadowMap.enabled = shOn; r.shadowMap.type = qual === "High" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     sun.castShadow = shOn; sun.shadow.mapSize.set(qual === "High" ? 2048 : 1024, qual === "High" ? 2048 : 1024);
     var sc = sun.shadow.camera; sc.left = -32; sc.right = 32; sc.top = 32; sc.bottom = -32; sc.near = 1; sc.far = 160;
     s.add(sun); s.add(sun.target); E.sun = sun;
+    if (dk > 0.3) { E.flash = new THREE.PointLight(0xfff2cc, 1.4 * dk, 28); s.add(E.flash); } else { E.flash = null; }
 
     E.cam2d = dim === "2D";
     E.c = E.cam2d ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200) : new THREE.PerspectiveCamera(clamp(cm.fov, 50, 80, 62), 1, 0.1, 300);
@@ -299,6 +312,7 @@ var Engine = {
 
     var R = rng(hash(String(spec.title || "game"))), R0 = rng(7);
     E.solids = []; E.movers = []; E.coins = []; E.enemies = []; E.chests = []; E.kills = 0; E.opened = 0; E.got = 0; E.reached = false;
+    if (fam === "race") { Race.build(E, spec, qual, s, half, R, R0, hexCol(env.groundColor, th.g)); return; }
 
     /* --- terrain --- */
     var ground = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), mat(hexCol(env.groundColor, th.g), 0.95));
@@ -416,7 +430,7 @@ var Engine = {
       cpts.push([px, pz]);
     }
     for (i = 0; i < Math.min(nCo, cpts.length); i++) {
-      var cn = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 14), 0xffc83d, 1, 0.3, 0.8);
+      var cn = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 14), (fam === "survive" ? 0x44ddff : 0xffc83d), 1, 0.3, 0.8);
       cn.rotation.x = Math.PI / 2; var cgp = new THREE.Group(); cgp.add(cn); cgp.position.set(cpts[i][0], 0, cpts[i][1]); s.add(cgp); E.coins.push(cgp);
     }
     /* --- enemies in the outskirts --- */
@@ -447,19 +461,40 @@ var Engine = {
     pg.position.set(0, 0, 6); s.add(pg); E.player = pg;
 
     /* --- missions (targets are limited to what exists in the world) --- */
-    var lim = { collect: E.coins.length, defeat: E.enemies.length, open: E.chests.length, reach: 1 };
+    var lim = { collect: E.coins.length, defeat: E.enemies.length + (fam === "survive" ? 12 : 0), open: E.chests.length, reach: 1, survive: 600 };
     E.mis = (Array.isArray(spec.missions) ? spec.missions : []).slice(0, 4).filter(function (m) { return m && lim[m.type] > 0; }).map(function (m) {
-      return { type: m.type, label: String(m.label || m.type).slice(0, 60), target: Math.min(Math.round(clamp(m.target, 1, 40, 5)), lim[m.type]), p: 0, done: false };
+      return { type: m.type, label: String(m.label || m.type).slice(0, 60), target: Math.min(Math.round(clamp(m.target, 1, 600, 5)), lim[m.type]), p: 0, done: false };
     });
-    if (!E.mis.length) E.mis = [{ type: "reach", label: "Reach the glowing marker", target: 1, p: 0, done: false }];
+    if (!E.mis.length) E.mis = fam === "survive" ? [{ type: "survive", label: "Survive 60 seconds", target: 60, p: 0, done: false }] : [{ type: "reach", label: "Reach the glowing marker", target: 1, p: 0, done: false }];
 
-    E.hp = 5; E.t = 0; E.hurt = 0; E.vy = 0; E.yaw = 0; E.over = false; E.paused = false; E.acd = 0; E.hudT = 0;
+    E.maxHp = clamp(gp.startHp, 3, 10, 5); E.hp = E.maxHp; E.ammo = clamp(gp.ammo, 0, 200, 30); E.espd = clamp(gp.enemySpeed, 1, 5, 2.2); E.wave = 1; E.waveT = 0; E.tracers = []; E.t = 0; E.hurt = 0; E.vy = 0; E.yaw = 0; E.over = false; E.paused = false; E.acd = 0; E.hudT = 0;
     $("bPause").textContent = "Pause"; $("over").classList.add("hidden");
-    var btns = (spec.controls && spec.controls.buttons) || ["jump", "action", "run"];
-    $("bJump").classList.toggle("hidden", btns.indexOf("jump") < 0);
-    $("bAct").classList.toggle("hidden", btns.indexOf("action") < 0);
-    $("bRun").classList.toggle("hidden", btns.indexOf("run") < 0);
+    setButtons(spec, fam, gp);
     E.clock = new THREE.Clock(); E.hud(); E.loop();
+  },
+
+  shoot: function () {
+    var E = this, P = E.player;
+    if (E.ammo <= 0) return;
+    E.ammo--;
+    var fx = Math.sin(P.rotation.y), fz = Math.cos(P.rotation.y), best = null, bd = 1e9;
+    E.enemies.forEach(function (en) {
+      var ex = en.o.position.x - P.position.x, ez = en.o.position.z - P.position.z, d = Math.hypot(ex, ez);
+      if (d < 30 && d > 0.1 && (ex * fx + ez * fz) / d > 0.93 && d < bd) { bd = d; best = en; }
+    });
+    var len = best ? bd : 20;
+    var ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(P.position.x, 1.2, P.position.z), new THREE.Vector3(P.position.x + fx * len, 1.2, P.position.z + fz * len)]), new THREE.LineBasicMaterial({ color: 0xffee88 }));
+    E.s.add(ln); E.tracers.push({ o: ln, t: 0.08 });
+    if (best) {
+      best.hp--;
+      if (best.hp <= 0) { E.s.remove(best.o); E.enemies.splice(E.enemies.indexOf(best), 1); E.kills++; }
+    }
+  },
+
+  spawnEnemy: function () {
+    var E = this, P = E.player, a, x, z, n = 0;
+    do { a = Math.random() * 6.283; x = Math.cos(a) * E.half * 0.85; z = Math.sin(a) * E.half * 0.85; n++; } while (Math.hypot(x - P.position.x, z - P.position.z) < 25 && n < 10);
+    E.enemies.push({ o: mk(E, E.s, "enemy", x, z, 0), hp: 2, cd: 0 });
   },
 
   resize: function () {
@@ -481,20 +516,24 @@ var Engine = {
 
   hud: function () {
     var E = this, n = Object.keys(E.miss).length;
-    $("hud").textContent = "HP " + Math.max(E.hp, 0) + "/5   Coins " + E.got + (n ? "   Placeholders: " + n : "");
+    var base;
+    if (E.fam === "race") base = "Lap " + Math.min(E.lap + 1, E.laps) + "/" + E.laps + "   Pos " + E.place + "/" + (E.ai.length + 1) + "   " + Math.round(Math.abs(E.v) * 3.6) + " km/h";
+    else base = "HP " + Math.max(E.hp, 0) + "/" + E.maxHp + "   Coins " + E.got + (E.fam === "survive" ? (E.gp.combat === "ranged" ? "   Ammo " + E.ammo : "") + "   Wave " + E.wave : "");
+    $("hud").textContent = base + (n ? "   Placeholders: " + n : "");
     var m = $("mis"); m.textContent = "";
     E.mis.forEach(function (x) {
       var d = document.createElement("div"); d.textContent = (x.done ? "[x] " : "[ ] ") + x.label + " (" + Math.min(x.p, x.target) + "/" + x.target + ")"; m.appendChild(d);
     });
   },
 
-  end: function (win) {
+  end: function (win, txt) {
     this.over = true;
-    $("otext").textContent = win ? "All missions complete! You win." : "Game over.";
+    $("otext").textContent = txt || (win ? "All missions complete! You win." : "Game over.");
     $("over").classList.remove("hidden");
   },
 
   update: function (dt) {
+    if (this.fam === "race") { Race.update(this, dt); return; }
     var E = this, P = E.player, sp = clamp(E.chr.speed, 3, 9, 5) * (E.btn.run ? 1.6 : 1);
     E.t += dt; E.hurt = Math.max(0, E.hurt - dt); E.acd = Math.max(0, E.acd - dt); E.hudT += dt;
     var ix = E.joy.x + E.key.x, iz = E.joy.y + E.key.y, len = Math.hypot(ix, iz);
@@ -526,36 +565,46 @@ var Engine = {
 
     /* interaction */
     if (E.actReq && E.acd <= 0) {
-      E.acd = 0.4; var done = false;
+      E.acd = 0.4; var done = false, ranged = E.fam === "survive" && E.gp.combat === "ranged";
       for (var i = 0; i < E.chests.length && !done; i++) {
         var ch = E.chests[i];
-        if (!ch.open && Math.hypot(ch.x - P.position.x, ch.z - P.position.z) < 2.6) { ch.open = true; ch.o.rotation.x = -0.35; E.opened++; E.got += 3; done = true; }
+        if (!ch.open && Math.hypot(ch.x - P.position.x, ch.z - P.position.z) < 2.6) { ch.open = true; ch.o.rotation.x = -0.35; E.opened++; E.hp = Math.min(E.maxHp, E.hp + 1); done = true; }
       }
-      for (var j = 0; j < E.enemies.length && !done; j++) {
+      for (var j = 0; j < E.enemies.length && !done && !ranged; j++) {
         var en = E.enemies[j], ex = en.o.position.x - P.position.x, ez = en.o.position.z - P.position.z, ed = Math.hypot(ex, ez);
         if (ed < 2.8) {
           en.hp--; if (ed > 0.01) { en.o.position.x += ex / ed * 1.5; en.o.position.z += ez / ed * 1.5; }
           if (en.hp <= 0) { E.s.remove(en.o); E.enemies.splice(j, 1); E.kills++; } done = true;
         }
       }
+      if (!done && ranged) E.shoot();
     }
     E.actReq = false;
 
     for (var k = E.coins.length - 1; k >= 0; k--) {
       var co = E.coins[k]; co.rotation.y += dt * 3;
-      if (Math.hypot(co.position.x - P.position.x, co.position.z - P.position.z) < 1.3) { E.s.remove(co); E.coins.splice(k, 1); E.got++; }
+      if (Math.hypot(co.position.x - P.position.x, co.position.z - P.position.z) < 1.3) { E.s.remove(co); E.coins.splice(k, 1); E.got++; if (E.fam === "survive") { if (E.gp.combat === "ranged") E.ammo += 6; else E.hp = Math.min(E.maxHp, E.hp + 1); } }
     }
     E.enemies.forEach(function (en) {
       var ex = P.position.x - en.o.position.x, ez = P.position.z - en.o.position.z, d = Math.hypot(ex, ez);
-      if (d < 18 && d > 0.01) { en.o.position.x += ex / d * 2.2 * dt; en.o.position.z += ez / d * 2.2 * dt; en.o.rotation.y = Math.atan2(ex, ez); }
+      if (d < 18 && d > 0.01) { en.o.position.x += ex / d * E.espd * dt; en.o.position.z += ez / d * E.espd * dt; en.o.rotation.y = Math.atan2(ex, ez); }
       if (d < 1.3 && E.hurt <= 0) { E.hp--; E.hurt = 1; }
     });
     if (!E.reached && Math.hypot(P.position.x - E.bpos[0], P.position.z - E.bpos[1]) < 3.5) E.reached = true;
 
+    if (E.fam === "survive") {
+      E.waveT += dt;
+      if (E.waveT > clamp(E.gp.waveInterval, 8, 60, 20) && E.enemies.length < 14) { E.waveT = 0; E.wave++; E.spawnEnemy(); }
+    }
+    for (var q = E.tracers.length - 1; q >= 0; q--) {
+      var tr = E.tracers[q]; tr.t -= dt;
+      if (tr.t <= 0) { E.s.remove(tr.o); tr.o.geometry.dispose(); tr.o.material.dispose(); E.tracers.splice(q, 1); }
+    }
+    if (E.flash) E.flash.position.set(P.position.x, 2.2, P.position.z);
     /* missions */
     var all = true;
     E.mis.forEach(function (m) {
-      m.p = m.type === "collect" ? E.got : m.type === "defeat" ? E.kills : m.type === "open" ? E.opened : (E.reached ? 1 : 0);
+      m.p = m.type === "collect" ? E.got : m.type === "defeat" ? E.kills : m.type === "open" ? E.opened : m.type === "survive" ? Math.floor(E.t) : (E.reached ? 1 : 0);
       m.done = m.p >= m.target; if (!m.done) all = false;
     });
     if (E.hudT > 0.25) { E.hudT = 0; E.hud(); }
@@ -573,6 +622,128 @@ var Engine = {
   }
 };
 
+/* ================= Shared helpers ================= */
+function mk(E, s, key, x, z, rot, col) {
+  var a = Assets.make(key), g;
+  if (a) { g = a.o; E.found[key] = 1; } else { g = placeholder(key, col); E.miss[key] = 1; }
+  g.position.set(x, 0, z); g.rotation.y = rot || 0; s.add(g); return g;
+}
+function setButtons(spec, fam, gp) {
+  var b = (spec.controls && spec.controls.buttons) || ["jump", "action", "run"], race = fam === "race";
+  $("bJump").textContent = race ? "Gas" : "Jump";
+  $("bAct").textContent = race ? "Brake" : fam === "survive" ? (gp.combat === "ranged" ? "Shoot" : "Attack") : "Action";
+  $("bRun").textContent = "Run";
+  $("bJump").classList.toggle("hidden", b.indexOf(race ? "gas" : "jump") < 0);
+  $("bAct").classList.toggle("hidden", b.indexOf(race ? "brake" : "action") < 0);
+  $("bRun").classList.toggle("hidden", race || b.indexOf("run") < 0);
+}
+
+/* ================= Genre module: RACE (track, car, checkpoints, laps) ================= */
+var Race = {
+  build: function (E, spec, qual, s, half, R, R0, gcol) {
+    var gp = spec.gameplay || {}, lay = spec.layout || {}, f = qual === "Low" ? 0.4 : qual === "High" ? 1 : 0.7, i;
+    var g = new THREE.Mesh(new THREE.PlaneGeometry(half * 2.6, half * 2.6), mat(gcol, 0.95));
+    if (qual !== "Low") g.material.map = noiseTex(half / 4, R0);
+    g.rotation.x = -Math.PI / 2; g.receiveShadow = true; s.add(g);
+
+    var N = 72, W = 14, rad = half * 0.55, pts = [], shape = gp.trackShape;
+    for (i = 0; i < N; i++) {
+      var a = i / N * Math.PI * 2, x, z;
+      if (shape === "figure8") { x = Math.sin(a) * rad; z = Math.sin(a * 2) * rad * 0.55; }
+      else if (shape === "oval") { x = Math.cos(a) * rad * 1.1; z = Math.sin(a) * rad * 0.7; }
+      else { var w = 1 + 0.22 * Math.sin(a * 3) + 0.12 * Math.cos(a * 5); x = Math.cos(a) * rad * w; z = Math.sin(a) * rad * 0.8 * w; }
+      pts.push(new THREE.Vector3(x, 0, z));
+    }
+    var pos = [], idx = [], len = 0;
+    for (i = 0; i < N; i++) {
+      var p0 = pts[(i + N - 1) % N], p1 = pts[(i + 1) % N], tx = p1.x - p0.x, tz = p1.z - p0.z, l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
+      pos.push(pts[i].x + nx * W / 2, 0.03, pts[i].z + nz * W / 2, pts[i].x - nx * W / 2, 0.03, pts[i].z - nz * W / 2);
+      len += pts[i].distanceTo(p1);
+    }
+    for (i = 0; i < N; i++) { var j = (i + 1) % N; idx.push(i * 2, j * 2, i * 2 + 1, j * 2, j * 2 + 1, i * 2 + 1); }
+    var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    var road = new THREE.Mesh(geo, mat(0x2e3036, 0.7)); road.material.side = THREE.DoubleSide; road.receiveShadow = true; s.add(road);
+    E.track = { pts: pts, N: N, W: W, len: len };
+    function tang(k) { var a1 = pts[(k + N - 1) % N], b1 = pts[(k + 1) % N]; return Math.atan2(b1.x - a1.x, b1.z - a1.z); }
+    E.trackDist = function (px, pz) {
+      var m = 1e9; for (var k = 0; k < N; k++) { var dx = pts[k].x - px, dz = pts[k].z - pz, d = dx * dx + dz * dz; if (d < m) m = d; }
+      return Math.sqrt(m);
+    };
+
+    var K = Math.round(clamp(gp.checkpoints, 3, 8, 5)); E.cps = [];
+    for (i = 0; i < K; i++) {
+      var ci = Math.floor(i * N / K), cp = pts[ci];
+      var gate = new THREE.Mesh(new THREE.BoxGeometry(W, 5, 0.4), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.2 }));
+      gate.position.set(cp.x, 2.5, cp.z); gate.rotation.y = tang(ci); s.add(gate); E.cps.push({ x: cp.x, z: cp.z, m: gate });
+    }
+    var nT = Math.round(clamp(lay.trees, 0, 120, 40) * f), tries = 0;
+    for (i = 0; i < nT && tries < nT * 8; tries++) {
+      var tx2 = (R() * 2 - 1) * half * 1.15, tz2 = (R() * 2 - 1) * half * 1.15;
+      if (E.trackDist(tx2, tz2) < W / 2 + 6) continue;
+      mk(E, s, "tree", tx2, tz2, R() * 6.28); i++;
+    }
+
+    var h0 = tang(0);
+    E.player = mk(E, s, "car", pts[0].x - Math.sin(h0) * 3, pts[0].z - Math.cos(h0) * 3, h0, 0xcc3333);
+    E.h = h0; E.v = 0; E.lap = 0; E.cpNext = 1; E.place = 1; E.ai = [];
+    E.aiPlace = function (ai) {
+      var u = (((ai.prog % 1) + 1) % 1) * N, i0 = Math.floor(u), fr = u - i0, q0 = pts[i0 % N], q1 = pts[(i0 + 1) % N];
+      var hh = Math.atan2(q1.x - q0.x, q1.z - q0.z);
+      ai.o.position.set(q0.x + (q1.x - q0.x) * fr + Math.cos(hh) * ai.lane, 0, q0.z + (q1.z - q0.z) * fr - Math.sin(hh) * ai.lane);
+      ai.o.rotation.y = hh;
+    };
+    var nA = Math.round(clamp(gp.aiRacers, 0, 4, 3));
+    for (i = 0; i < nA; i++) {
+      var ai = { o: mk(E, s, "car", 0, 0, 0, 0x3366cc), prog: -(i + 1) * 0.015, spd: 0.65 + R() * 0.25, lane: i % 2 ? 3 : -3 };
+      E.aiPlace(ai); E.ai.push(ai);
+    }
+    var mm = (spec.missions || []).filter(function (m) { return m && m.type === "race"; })[0];
+    E.laps = Math.round(clamp(mm ? mm.target : gp.laps, 1, 5, 3));
+    E.mis = [{ type: "race", label: mm && mm.label ? mm.label : "Finish " + E.laps + " laps", target: E.laps, p: 0, done: false }];
+    E.hp = 1; E.maxHp = 1; E.t = 0; E.hudT = 0; E.hurt = 0; E.over = false; E.paused = false; E.tracers = [];
+    $("bPause").textContent = "Pause"; $("over").classList.add("hidden");
+    setButtons(spec, "race", gp);
+    E.clock = new THREE.Clock(); E.hud(); E.loop();
+  },
+
+  update: function (E, dt) {
+    var P = E.player, gp = E.gp, vmax = clamp(gp.carSpeed, 15, 45, 28), W = E.track.W;
+    E.t += dt; E.hudT += dt;
+    var iy = E.joy.y + E.key.y, steer = clamp(E.joy.x + E.key.x, -1, 1, 0);
+    var gas = E.hold.a || iy < -0.4, brk = E.hold.b || iy > 0.4;
+    var off = E.trackDist(P.position.x, P.position.z) > W / 2, cap = off ? vmax * 0.45 : vmax;
+    if (gas) E.v += 18 * dt; else E.v -= Math.sign(E.v) * Math.min(Math.abs(E.v), 8 * dt);
+    if (brk) E.v -= 30 * dt;
+    if (E.v > cap) E.v -= 25 * dt;
+    E.v = Math.max(E.v, -8);
+    E.h -= steer * 1.9 * clamp(E.v / 6, -1, 1, 0) * dt;
+    P.position.x += Math.sin(E.h) * E.v * dt; P.position.z += Math.cos(E.h) * E.v * dt; P.rotation.y = E.h;
+    var lim = E.half * 1.25; P.position.x = clamp(P.position.x, -lim, lim, 0); P.position.z = clamp(P.position.z, -lim, lim, 0);
+
+    var cp = E.cps[E.cpNext];
+    if (Math.hypot(P.position.x - cp.x, P.position.z - cp.z) < W * 0.65) {
+      if (E.cpNext === 0) E.lap++;
+      E.cpNext = (E.cpNext + 1) % E.cps.length;
+    }
+    E.cps.forEach(function (c, i) { c.m.material.color.setHex(i === E.cpNext ? 0x44ff88 : 0xffe066); c.m.material.opacity = i === E.cpNext ? 0.4 : 0.15; });
+    var pprog = E.lap + ((E.cpNext === 0 ? E.cps.length : E.cpNext) - 1) / E.cps.length, ahead = 0;
+    E.ai.forEach(function (a) { a.prog += a.spd * vmax / E.track.len * dt; E.aiPlace(a); if (a.prog > pprog) ahead++; });
+    E.place = 1 + ahead;
+    E.mis[0].p = E.lap; E.mis[0].done = E.lap >= E.laps;
+    if (E.hudT > 0.25) { E.hudT = 0; E.hud(); }
+
+    var cam = E.c;
+    if (E.cam2d) { cam.position.set(P.position.x, 40, P.position.z); cam.lookAt(P.position.x, 0, P.position.z); }
+    else {
+      var want = new THREE.Vector3(P.position.x - Math.sin(E.h) * E.cmd, E.cmh, P.position.z - Math.cos(E.h) * E.cmd);
+      cam.position.lerp(want, 1 - Math.pow(0.001, dt)); cam.lookAt(P.position.x + Math.sin(E.h) * 3, 1, P.position.z + Math.cos(E.h) * 3);
+    }
+    E.sun.position.copy(E.sunDir).add(P.position); E.sun.target.position.copy(P.position); E.dome.position.copy(P.position);
+    if (E.lap >= E.laps) { E.hud(); E.end(true, "Finished! Position " + E.place + " of " + (E.ai.length + 1)); }
+    else if (gp.timeLimit > 0 && E.t > gp.timeLimit) { E.hud(); E.end(false, "Time is up."); }
+  }
+};
+
 /* ================= Controls ================= */
 function bindControls() {
   var j = $("joy"), k = $("knob"), jid = null;
@@ -587,8 +758,13 @@ function bindControls() {
   j.addEventListener("pointermove", function (e) { if (e.pointerId === jid) mv(e); });
   j.addEventListener("pointerup", up); j.addEventListener("pointercancel", up);
 
-  $("bJump").addEventListener("pointerdown", function (e) { Engine.jumpReq = true; e.preventDefault(); });
-  $("bAct").addEventListener("pointerdown", function (e) { Engine.actReq = true; e.preventDefault(); });
+  function hold(id, key, req) {
+    var b = $(id);
+    b.addEventListener("pointerdown", function (e) { if (req) Engine[req] = true; Engine.hold[key] = true; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+    function off() { Engine.hold[key] = false; }
+    b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off);
+  }
+  hold("bJump", "a", "jumpReq"); hold("bAct", "b", "actReq");
   var rb = $("bRun");
   rb.addEventListener("pointerdown", function (e) { Engine.btn.run = true; rb.setPointerCapture(e.pointerId); e.preventDefault(); });
   function rUp() { Engine.btn.run = false; }
@@ -647,13 +823,23 @@ function report() {
   return "Loaded from GLB: " + (got.join(", ") || "none") + "\nMissing, placeholder shown (orange outlines): " + (miss.join(", ") || "none") +
     "\n\nAdd a model by uploading models/<name>.glb to your GitHub repo (names: " + keys.join(", ") + ").\nAnimated player clips are matched by name: idle, walk, run, jump.";
 }
+function showInfo(spec, dim, qual) {
+  var fam = spec.family || "explore", gp = spec.gameplay || {}, env = spec.environment || {}, g = $("genre");
+  g.classList.remove("hidden");
+  g.textContent = "Genre: " + (spec.genreLabel || spec.genre || "Adventure") + (spec.genreSupported === false ? " (no dedicated gameplay yet, playing as adventure)" : "") +
+    "  |  " + dim + ", " + qual + "  |  Theme: " + (env.theme || "village") + "  |  Missions: " + (spec.missions ? spec.missions.length : 0);
+  $("hint").textContent = fam === "race" ? "Steer: joystick or A/D. Gas: W or the Gas button. Brake: S or the Brake button. Drive through the glowing gates in order."
+    : fam === "survive" ? "Move: joystick or WASD. " + (gp.combat === "ranged" ? "Shoot: E or Shoot button (uses ammo; cyan pickups give ammo)." : "Attack: E or Attack button (cyan pickups heal you).") + " Jump: Space. Run: Shift."
+    : "Move: joystick or WASD. Jump: Space. Action (open chest / hit enemy): E. Run: Shift. Drag the scene to turn the camera.";
+}
 async function play(spec, dim, qual) {
   var keys = (Array.isArray(spec.assets) ? spec.assets : []).map(function (a) { return a && a.key; }).filter(function (k) { return FIT[k]; });
-  if (keys.indexOf("player") < 0) keys.push("player");
-  await Assets.load(keys);
+  if (spec.family !== "race" && keys.indexOf("player") < 0) keys.push("player");
+  await Assets.load(keys, function (d, t) { setMsg("Loading assets " + d + "/" + t + "...", "busy"); });
   $("stageCard").classList.remove("hidden");
   Engine.start(spec, dim, qual);
   cur = { spec: spec, dim: dim, q: qual };
+  showInfo(spec, dim, qual);
   $("specJson").textContent = JSON.stringify(spec, null, 2);
   $("assetBox").textContent = report();
   $("stageCard").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -676,8 +862,8 @@ async function generate(update) {
       throw new Error(data && data.error ? data.error + (data.details ? " (" + data.details + ")" : "") : "Server returned status " + res.status + ". Make sure the latest worker.js is deployed.");
     }
     await play(data.spec, opt.dim, opt.q);
-    var n = Object.keys(Engine.miss).length;
-    setMsg("Scene built from the spec the AI Brain generated." + (n ? "\n" + n + " asset(s) have no GLB file yet, so orange-outlined placeholders are shown. See the Asset report." : "\nAll assets loaded from GLB files."), "ok");
+    var n = Object.keys(Engine.miss).length, nt = Array.isArray(data.notes) && data.notes.length ? "\n" + data.notes.join("\n") : "";
+    setMsg("Scene built from the spec the AI Brain generated." + nt + (n ? "\n" + n + " asset(s) have no GLB file yet, so orange-outlined placeholders are shown. See the Asset report." : "\nAll assets loaded from GLB files."), "ok");
   } catch (err) {
     if (err && err.name === "AbortError") setMsg("The request took longer than 90 seconds. Try again.", "err");
     else if (err && err.name === "TypeError") setMsg("Could not reach the AI Brain (network or CORS). Details: " + err.message + "\nOpen this page over https, for example from Cloudflare Pages.", "err");
