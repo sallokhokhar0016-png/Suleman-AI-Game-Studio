@@ -78,6 +78,7 @@ footer{text-align:center;color:var(--m);font-size:.8rem;margin-top:26px}
     <button type="button" class="main" id="gen">Generate Game</button>
     <div class="row"><button type="button" class="sec" id="upd">Apply change to current game</button></div>
     <div id="msg" class="hidden" role="status"></div>
+    <details id="dbgBox" class="hidden" open><summary>Debug: genre and engine routing</summary><pre id="dbg"></pre></details>
   </main>
 
   <section class="card hidden" id="stageCard">
@@ -123,6 +124,17 @@ var cur = null, Q = "Medium";
 // Asset keys -> target size in world units (GLB files go in /models/<key>.glb)
 var FIT = { player: 1.8, house: 7, tree: 7, rock: 2.5, tower: 12, bridge: 8, cow: 1.6, enemy: 1.8, chest: 1, car: 4.2 };
 
+// Genre -> engine family. Must match FAMILY in worker.js. Genres missing here are NOT playable.
+var FAM_FE = {
+  adventure: "explore", open_world: "explore", exploration: "explore", treasure_hunting: "explore",
+  village_simulator: "explore", city_simulator: "explore", racing: "race", driving: "race",
+  survival: "survive", zombie_survival: "survive", horror: "survive", shooting: "survive"
+};
+var ENGINES = {
+  explore: { name: "Explore engine (Engine.update)", sys: "open world: coins, chests, enemies, marker tower, missions" },
+  race: { name: "Race engine (Race module)", sys: "oval/circuit/figure-8 track, car physics, checkpoints, laps, AI cars, race position" },
+  survive: { name: "Survival engine (Engine.update + survival rules)", sys: "HP, ammo and supplies, enemy waves, darkness, survive timer" }
+};
 function clamp(v, a, b, d) { v = Number(v); return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }
 function hexCol(v, d) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d; }
 function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -826,7 +838,7 @@ function report() {
 function showInfo(spec, dim, qual) {
   var fam = spec.family || "explore", gp = spec.gameplay || {}, env = spec.environment || {}, g = $("genre");
   g.classList.remove("hidden");
-  g.textContent = "Genre: " + (spec.genreLabel || spec.genre || "Adventure") + (spec.genreSupported === false ? " (no dedicated gameplay yet, playing as adventure)" : "") +
+  g.textContent = "Genre: " + (spec.genreLabel || spec.genre) + (spec.genreSupported === false ? " (no dedicated gameplay yet, playing as adventure)" : "") +
     "  |  " + dim + ", " + qual + "  |  Theme: " + (env.theme || "village") + "  |  Missions: " + (spec.missions ? spec.missions.length : 0);
   $("hint").textContent = fam === "race" ? "Steer: joystick or A/D. Gas: W or the Gas button. Brake: S or the Brake button. Drive through the glowing gates in order."
     : fam === "survive" ? "Move: joystick or WASD. " + (gp.combat === "ranged" ? "Shoot: E or Shoot button (uses ammo; cyan pickups give ammo)." : "Attack: E or Attack button (cyan pickups heal you).") + " Jump: Space. Run: Shift."
@@ -838,6 +850,9 @@ async function play(spec, dim, qual) {
   await Assets.load(keys, function (d, t) { setMsg("Loading assets " + d + "/" + t + "...", "busy"); });
   $("stageCard").classList.remove("hidden");
   Engine.start(spec, dim, qual);
+  var want = FAM_FE[spec.genre];
+  if (Engine.fam !== want || (want === "race" && !Engine.track)) throw new Error("Routing failed: the '" + want + "' engine was expected but '" + Engine.fam + "' is running.");
+  addDbg("Engine actually running: " + Engine.fam + (Engine.fam === "race" ? " (track built with " + Engine.cps.length + " checkpoints and " + Engine.ai.length + " AI cars)" : " (world built with " + Engine.enemies.length + " enemies and " + Engine.coins.length + " pickups)"));
   cur = { spec: spec, dim: dim, q: qual };
   showInfo(spec, dim, qual);
   $("specJson").textContent = JSON.stringify(spec, null, 2);
@@ -846,6 +861,30 @@ async function play(spec, dim, qual) {
 }
 
 /* ================= AI Brain ================= */
+var dbgLines = [];
+function setDbg(lines) { dbgLines = lines; $("dbg").textContent = lines.join("\n"); $("dbgBox").classList.remove("hidden"); }
+function addDbg(line) { dbgLines.push(line); $("dbg").textContent = dbgLines.join("\n"); }
+function showDebug(data) {
+  var s = data.spec || {}, d = data.debug || {}, fam = FAM_FE[s.genre], eng = ENGINES[fam];
+  setDbg([
+    "Worker schema: " + (data.schema != null ? data.schema : "(not sent: old Worker?)"),
+    "Requested genre (from your words): " + (d.requestedGenre || (d.currentGenre ? "none, kept current game genre '" + d.currentGenre + "'" : "none detected")),
+    "AI-detected genre: " + (d.aiGenre || "(none)"),
+    "Final genre: " + (s.genre || "(not sent)") + (d.genreSource ? "   [" + d.genreSource + "]" : ""),
+    "Selected engine: " + (eng ? eng.name + ", family '" + fam + "'" : "NONE (genre not implemented or missing)"),
+    "Active gameplay system: " + (eng ? eng.sys : "-"),
+    "Mission validation: " + (d.missionStatus || "(not sent)"),
+    "Strict JSON mode: " + (d.jsonMode ? "on" : "off") + "   AI mission retry: " + (d.aiRetriedMissions ? "yes" : "no")
+  ]);
+}
+// Picks the engine from the genre. Refuses (never silently falls back to adventure).
+function route(spec) {
+  var g = spec && spec.genre, fam = FAM_FE[g];
+  if (!g) throw new Error("The game spec has no genre, so no engine can be chosen. Deploy the latest worker.js on Cloudflare.");
+  if (!fam) throw new Error("Genre '" + g + "' was detected, but it is NOT implemented yet, so no game was started (an adventure scene would not be a " + g + " game). Playable genres: " + Object.keys(FAM_FE).join(", ") + ".");
+  if (spec.family !== fam) throw new Error("Genre/engine mismatch: '" + g + "' needs the '" + fam + "' engine but the Worker sent family '" + spec.family + "'.");
+  return fam;
+}
 async function generate(update) {
   var idea = $("idea").value.trim();
   if (!idea) { setMsg("Write your game idea first.", "err"); return; }
@@ -861,6 +900,9 @@ async function generate(update) {
     if (!res.ok || !data || data.success === false || !data.spec) {
       throw new Error(data && data.error ? data.error + (data.details ? " (" + data.details + ")" : "") : "Server returned status " + res.status + ". Make sure the latest worker.js is deployed.");
     }
+    showDebug(data);
+    if (data.schema !== 3) throw new Error("The Worker is an OLD version (its answer has no schema 3), so genre detection is missing. On Cloudflare open suleman-ai-brain, Edit code, paste the latest worker.js, press Deploy, then try again.");
+    route(data.spec);
     await play(data.spec, opt.dim, opt.q);
     var n = Object.keys(Engine.miss).length, nt = Array.isArray(data.notes) && data.notes.length ? "\n" + data.notes.join("\n") : "";
     setMsg("Scene built from the spec the AI Brain generated." + nt + (n ? "\n" + n + " asset(s) have no GLB file yet, so orange-outlined placeholders are shown. See the Asset report." : "\nAll assets loaded from GLB files."), "ok");
@@ -894,6 +936,8 @@ $("load").addEventListener("click", function () {
   var p = readSaves()[Number($("saved").value)];
   if (!p) { setMsg("Nothing selected to load.", "err"); return; }
   setSeg("sDim", "dim", p.dim); setSeg("sQ", "q", p.q);
+  showDebug({ spec: p.spec });
+  try { route(p.spec); } catch (e) { setMsg(e.message, "err"); return; }
   play(p.spec, p.dim, p.q).then(function () { setMsg("Loaded saved game.", "ok"); }).catch(function (e) { setMsg(e.message, "err"); });
 });
 $("del").addEventListener("click", function () {
