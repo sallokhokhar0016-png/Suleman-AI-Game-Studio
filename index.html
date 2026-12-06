@@ -6,439 +6,714 @@
 <meta name="theme-color" content="#0b0d14">
 <title>SULEMAN AI GAME STUDIO</title>
 <style>
-  :root {
-    --bg: #0b0d14;
-    --panel: #141826;
-    --panel-2: #1b2133;
-    --border: #2a3350;
-    --text: #e8ecf8;
-    --muted: #8f9ab8;
-    --accent: #7c5cff;
-    --accent-2: #00d4ff;
-    --danger: #ff5c7a;
-    --ok: #3ddc97;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background:
-      radial-gradient(circle at 15% 0%, rgba(124,92,255,0.18), transparent 45%),
-      radial-gradient(circle at 90% 10%, rgba(0,212,255,0.12), transparent 40%),
-      var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    min-height: 100vh;
-    line-height: 1.5;
-  }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { text-align: center; padding: 18px 0 8px; }
-  h1 {
-    margin: 0;
-    font-size: clamp(1.5rem, 6vw, 2.3rem);
-    letter-spacing: 1px;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .tagline { color: var(--muted); margin: 6px 0 0; font-size: 0.95rem; }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 18px;
-    margin-top: 18px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-  }
-  label.title {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 8px;
-    font-size: 0.95rem;
-  }
-  textarea {
-    width: 100%;
-    min-height: 120px;
-    resize: vertical;
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
-    font-size: 1rem;
-    font-family: inherit;
-    outline: none;
-  }
-  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,92,255,0.25); }
-  .option { margin-top: 16px; }
-  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
-  .seg button {
-    flex: 1 1 0;
-    min-width: 90px;
-    background: var(--panel-2);
-    color: var(--muted);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 10px;
-    font-size: 0.98rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .seg button.active {
-    color: #fff;
-    border-color: transparent;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    box-shadow: 0 4px 14px rgba(124,92,255,0.4);
-  }
-  #generateBtn {
-    width: 100%;
-    margin-top: 22px;
-    padding: 15px;
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    color: #fff;
-    border: none;
-    border-radius: 14px;
-    cursor: pointer;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    box-shadow: 0 8px 22px rgba(124,92,255,0.45);
-    transition: transform 0.1s ease, opacity 0.2s ease;
-  }
-  #generateBtn:active { transform: scale(0.98); }
-  #generateBtn:disabled { opacity: 0.6; cursor: not-allowed; }
-  .hidden { display: none !important; }
-  #loading { text-align: center; padding: 26px 10px; }
-  .spinner {
-    width: 46px; height: 46px;
-    margin: 0 auto 12px;
-    border-radius: 50%;
-    border: 4px solid var(--panel-2);
-    border-top-color: var(--accent-2);
-    border-right-color: var(--accent);
-    animation: spin 0.9s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .dots::after { content: ""; animation: dots 1.4s steps(4, end) infinite; }
-  @keyframes dots {
-    0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; }
-  }
-  #loading p { margin: 0; color: var(--muted); }
-  #errorBox {
-    background: rgba(255,92,122,0.1);
-    border: 1px solid var(--danger);
-    color: #ffc2cd;
-    border-radius: 12px;
-    padding: 14px;
-    margin-top: 18px;
-    white-space: pre-wrap;
-    word-break: break-word;
-    font-size: 0.95rem;
-  }
-  #errorBox strong { color: var(--danger); }
-  .result-head {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
-  }
-  .result-head h2 { margin: 0; font-size: 1.15rem; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-  .chip {
-    font-size: 0.8rem; padding: 4px 10px; border-radius: 999px;
-    background: var(--panel-2); border: 1px solid var(--border); color: var(--accent-2);
-  }
-  #copyBtn {
-    background: var(--panel-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 14px; font-size: 0.9rem; cursor: pointer;
-  }
-  #resultText {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    white-space: pre-wrap;
-    word-break: break-word;
-    font-size: 0.98rem;
-    max-height: none;
-  }
-  .note {
-    margin-top: 12px; font-size: 0.82rem; color: var(--muted);
-    border-left: 3px solid var(--accent); padding-left: 10px;
-  }
-  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 28px; }
-  @media (max-width: 420px) {
-    .card { padding: 14px; }
-    .seg button { min-width: 70px; padding: 11px 6px; font-size: 0.92rem; }
-  }
+:root{--bg:#0b0d14;--p:#141826;--p2:#1b2133;--b:#2a3350;--t:#e8ecf8;--m:#8f9ab8;--a:#7c5cff;--a2:#00d4ff;--d:#ff5c7a;--ok:#3ddc97}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 15% 0,rgba(124,92,255,.18),transparent 45%),radial-gradient(circle at 90% 10%,rgba(0,212,255,.12),transparent 40%),var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+header{text-align:center;padding:16px 0 4px}
+h1{margin:0;font-size:clamp(1.5rem,6vw,2.3rem);letter-spacing:1px;background:linear-gradient(90deg,var(--a),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--m);margin:6px 0 0;font-size:.95rem}
+.card{background:var(--p);border:1px solid var(--b);border-radius:16px;padding:16px;margin-top:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lab{display:block;font-weight:600;margin:14px 0 8px;font-size:.95rem}
+.lab:first-child{margin-top:0}
+textarea,select{width:100%;background:var(--p2);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:12px;font:inherit;outline:none}
+textarea{min-height:100px;resize:vertical}
+textarea:focus,select:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+.seg,.row{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:80px;background:var(--p2);color:var(--m);border:1px solid var(--b);border-radius:12px;padding:12px 8px;font:600 .98rem inherit;cursor:pointer}
+.seg button.active{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--a),var(--a2))}
+.main{width:100%;margin-top:18px;padding:15px;font:700 1.05rem inherit;color:#fff;border:0;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 8px 22px rgba(124,92,255,.45)}
+.sec{flex:1 1 0;min-width:110px;margin-top:10px;padding:12px;background:var(--p2);color:var(--t);border:1px solid var(--b);border-radius:12px;font:inherit;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.hidden{display:none!important}
+#msg{margin-top:14px;padding:12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-size:.95rem}
+#msg.err{background:rgba(255,92,122,.1);border:1px solid var(--d);color:#ffc2cd}
+#msg.ok{background:rgba(61,220,151,.08);border:1px solid var(--ok);color:#b9f3da}
+#msg.busy{background:var(--p2);border:1px solid var(--b);color:var(--m)}
+.sp{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:3px solid var(--p);border-top-color:var(--a2);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#stage{position:relative;height:min(72vh,600px);min-height:320px;border-radius:12px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none}
+#stage:fullscreen{height:100vh;border-radius:0}
+#stage:-webkit-full-screen{height:100vh;border-radius:0}
+#view{width:100%;height:100%;touch-action:none}
+#view canvas{display:block}
+.ov{position:absolute;background:rgba(11,13,20,.7);border-radius:10px;font-size:.82rem;padding:6px 10px;pointer-events:none}
+#hud{left:8px;top:8px}
+#mis{left:8px;top:42px;max-width:56%}
+#bar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+#bar button{background:rgba(11,13,20,.75);color:#fff;border:1px solid var(--b);border-radius:10px;padding:6px 10px;font-size:.82rem;cursor:pointer}
+#joy{position:absolute;left:16px;bottom:16px;width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(124,92,255,.85);pointer-events:none}
+.ab{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(124,92,255,.55);color:#fff;font:700 .8rem inherit;touch-action:none}
+#bJump{right:16px;bottom:92px;width:62px;height:62px}
+#bAct{right:88px;bottom:44px;width:62px;height:62px;background:rgba(255,92,122,.6)}
+#bRun{right:16px;bottom:16px;width:52px;height:52px;background:rgba(0,212,255,.45)}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(11,13,20,.8)}
+#over p{font-size:1.3rem;font-weight:700;margin:0 0 12px}
+#again{padding:12px 22px;border:0;border-radius:12px;color:#fff;font:700 1rem inherit;background:linear-gradient(135deg,var(--a),var(--a2));cursor:pointer}
+.hint{margin-top:10px;font-size:.82rem;color:var(--m)}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--a2)}
+pre{background:var(--p2);border:1px solid var(--b);border-radius:12px;padding:12px;overflow:auto;font-size:.8rem;max-height:240px;white-space:pre-wrap;word-break:break-word}
+footer{text-align:center;color:var(--m);font-size:.8rem;margin-top:26px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>SULEMAN AI GAME STUDIO</h1>
-    <p class="tagline">Describe your game idea and let the AI Brain plan it.</p>
+    <p class="tag">Describe a game. The AI Brain writes the game spec and the 3D engine builds it.</p>
   </header>
 
   <main class="card">
-    <label class="title" for="gameIdea">Your game idea</label>
-    <textarea id="gameIdea" placeholder="Example: Create a 3D village game where the player builds houses and farms."></textarea>
-
-    <div class="option">
-      <label class="title">Game type</label>
-      <div class="seg" id="segDimension">
-        <button type="button" data-value="2D" class="active">2D</button>
-        <button type="button" data-value="3D">3D</button>
-      </div>
-    </div>
-
-    <div class="option">
-      <label class="title">Graphics quality</label>
-      <div class="seg" id="segQuality">
-        <button type="button" data-value="Low">Low</button>
-        <button type="button" data-value="Medium" class="active">Medium</button>
-        <button type="button" data-value="High">High</button>
-      </div>
-    </div>
-
-    <div class="option">
-      <label class="title">Platform</label>
-      <div class="seg" id="segPlatform">
-        <button type="button" data-value="Android" class="active">Android</button>
-        <button type="button" data-value="PC">PC</button>
-      </div>
-    </div>
-
-    <button type="button" id="generateBtn">Generate</button>
+    <label class="lab" for="idea">Your game idea</label>
+    <textarea id="idea" placeholder="Example: A sunset village with a river and a bridge. I must collect 10 coins, open 2 chests and beat 3 monsters."></textarea>
+    <label class="lab">Game type</label>
+    <div class="seg" id="sDim"><button type="button" data-v="2D">2D</button><button type="button" data-v="3D" class="active">3D</button></div>
+    <label class="lab">Graphics quality</label>
+    <div class="seg" id="sQ"><button type="button" data-v="Low">Low</button><button type="button" data-v="Medium" class="active">Medium</button><button type="button" data-v="High">High</button></div>
+    <label class="lab">Platform</label>
+    <div class="seg" id="sPlat"><button type="button" data-v="Android" class="active">Android</button><button type="button" data-v="PC">PC</button></div>
+    <button type="button" class="main" id="gen">Generate Game</button>
+    <div class="row"><button type="button" class="sec" id="upd">Apply change to current game</button></div>
+    <div id="msg" class="hidden" role="status"></div>
   </main>
 
-  <div id="loading" class="card hidden" aria-live="polite">
-    <div class="spinner"></div>
-    <p>AI Brain is generating<span class="dots"></span></p>
-  </div>
-
-  <div id="errorBox" class="hidden" role="alert"></div>
-
-  <section id="resultCard" class="card hidden">
-    <div class="result-head">
-      <h2>AI Brain Result</h2>
-      <button type="button" id="copyBtn">Copy</button>
+  <section class="card hidden" id="stageCard">
+    <div id="stage">
+      <div id="view"></div>
+      <div id="hud" class="ov"></div>
+      <div id="mis" class="ov"></div>
+      <div id="bar"><button type="button" id="bPause">Pause</button><button type="button" id="bRestart">Restart</button><button type="button" id="bFull">Fullscreen</button></div>
+      <div id="joy"><div id="knob"></div></div>
+      <button type="button" class="ab" id="bJump">Jump</button>
+      <button type="button" class="ab" id="bAct">Action</button>
+      <button type="button" class="ab" id="bRun">Run</button>
+      <div id="over" class="hidden"><div><p id="otext"></p><button type="button" id="again">Play again</button></div></div>
     </div>
-    <div class="chips" id="resultChips"></div>
-    <div id="resultText"></div>
-    <div class="note">
-      This is an AI-written game design plan. A playable game or an APK file is not generated yet.
-    </div>
+    <div class="hint">Move: joystick or WASD. Jump: Space. Action (open chest / hit enemy): E. Run: Shift. Drag the scene to turn the camera.</div>
+    <div class="row"><button type="button" class="sec" id="save">Save this game</button></div>
+    <details><summary>Asset report (GLB models)</summary><pre id="assetBox"></pre></details>
+    <details><summary>Game spec from the AI Brain</summary><pre id="specJson"></pre></details>
   </section>
 
+  <section class="card">
+    <label class="lab" for="saved">Saved games (stored on this device)</label>
+    <select id="saved"></select>
+    <div class="row"><button type="button" class="sec" id="load">Load</button><button type="button" class="sec" id="del">Delete</button></div>
+  </section>
   <footer>SULEMAN AI GAME STUDIO</footer>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 (function () {
-  "use strict";
+"use strict";
 
-  var WORKER_URL = "https://suleman-ai-brain.sallokhokhar0016.workers.dev/";
-  var REQUEST_TIMEOUT_MS = 60000;
+/* ================= Config & helpers ================= */
+var WORKER_URL = "https://suleman-ai-brain.sallokhokhar0016.workers.dev/";
+var STORE = "sags2_projects";
+var $ = function (id) { return document.getElementById(id); };
+var opt = { dim: "3D", q: "Medium", plat: "Android" };
+var cur = null, Q = "Medium";
+// Asset keys -> target size in world units (GLB files go in /models/<key>.glb)
+var FIT = { player: 1.8, house: 7, tree: 7, rock: 2.5, tower: 12, bridge: 8, cow: 1.6, enemy: 1.8, chest: 1 };
 
-  var state = {
-    dimension: "2D",
-    quality: "Medium",
-    platform: "Android"
+function clamp(v, a, b, d) { v = Number(v); return isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }
+function hexCol(v, d) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : d; }
+function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+}
+function mat(c, ro, me) {
+  var col = new THREE.Color(c);
+  if (Q === "Low") return new THREE.MeshLambertMaterial({ color: col });
+  col.convertSRGBToLinear();
+  return new THREE.MeshStandardMaterial({ color: col, roughness: ro == null ? 0.85 : ro, metalness: me || 0 });
+}
+function mesh(geo, c, y, ro, me) { var m = new THREE.Mesh(geo, mat(c, ro, me)); m.position.y = y || 0; m.castShadow = true; m.receiveShadow = true; return m; }
+function tex(cv, rx, ry) {
+  var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry || rx);
+  if (Q !== "Low") t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+}
+function noiseTex(rep, R) {
+  var cv = document.createElement("canvas"); cv.width = cv.height = 128;
+  var x = cv.getContext("2d"); x.fillStyle = "#d8d8d8"; x.fillRect(0, 0, 128, 128);
+  for (var i = 0; i < 900; i++) {
+    var v = Math.floor(128 + (R() - 0.5) * 120);
+    x.globalAlpha = 0.35; x.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
+    x.fillRect(R() * 128, R() * 128, 2 + R() * 3, 2 + R() * 3);
+  }
+  return tex(cv, rep);
+}
+function stripeTex() {
+  var cv = document.createElement("canvas"); cv.width = cv.height = 128;
+  var x = cv.getContext("2d"); x.fillStyle = "#e0c85a"; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = "#b89a3a"; for (var i = 0; i < 128; i += 16) x.fillRect(0, i, 128, 7);
+  return tex(cv, 1);
+}
+var THEMES = {
+  village: { g: 0x5a9e4b, sky: 0x9fd3ff }, forest: { g: 0x2f7d3a, sky: 0x8fc7ff },
+  desert: { g: 0xd8b36a, sky: 0xf2d9a0 }, snow: { g: 0xeef3f8, sky: 0xcfe4f5 }
+};
+var TIMES = {
+  day: { sun: 1, hor: null, top: 0x3a7bd5, dir: [30, 50, 20], lc: 0xffffff },
+  sunset: { sun: 0.8, hor: 0xff9a5a, top: 0x2b3a7a, dir: [40, 14, 20], lc: 0xffb27a },
+  night: { sun: 0.3, hor: 0x1a2244, top: 0x05081a, dir: [-30, 40, -20], lc: 0x6f86c9 }
+};
+function makeSky(top, hor, dir) {
+  var m = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(top) }, hor: { value: new THREE.Color(hor) }, sun: { value: dir.clone().normalize() } },
+    vertexShader: "varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
+    fragmentShader: "uniform vec3 top;uniform vec3 hor;uniform vec3 sun;varying vec3 v;void main(){float h=clamp(v.y,0.0,1.0);vec3 c=mix(hor,top,pow(h,0.5));float s=max(dot(normalize(v),sun),0.0);c+=vec3(1.0,0.8,0.5)*(pow(s,64.0)*0.6+pow(s,8.0)*0.15);gl_FragColor=vec4(c,1.0);}"
+  });
+  var d = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 12), m); d.renderOrder = -1; return d;
+}
 
-  var ideaInput = document.getElementById("gameIdea");
-  var generateBtn = document.getElementById("generateBtn");
-  var loadingBox = document.getElementById("loading");
-  var errorBox = document.getElementById("errorBox");
-  var resultCard = document.getElementById("resultCard");
-  var resultText = document.getElementById("resultText");
-  var resultChips = document.getElementById("resultChips");
-  var copyBtn = document.getElementById("copyBtn");
+/* ================= Asset manager ================= */
+// Loads models/<key>.glb. Missing files are recorded and a clearly marked
+// placeholder (orange outlines) is shown instead, never passed off as a real model.
+var Assets = {
+  raw: {},
+  load: function (keys) {
+    var A = this, L = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+    return Promise.all(keys.map(function (k) {
+      if (A.raw[k] !== undefined) return null;
+      if (!L) { A.raw[k] = null; return null; }
+      return new Promise(function (res) {
+        L.load("models/" + k + ".glb",
+          function (g) { A.raw[k] = { scene: g.scene, anims: g.animations || [] }; res(); },
+          undefined,
+          function () { A.raw[k] = null; res(); });
+      });
+    }));
+  },
+  make: function (k) {
+    var r = this.raw[k]; if (!r) return null;
+    var c = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(r.scene) : r.scene.clone(true);
+    c.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    var b = new THREE.Box3().setFromObject(c), sz = b.getSize(new THREE.Vector3()), ct = b.getCenter(new THREE.Vector3());
+    var kk = FIT[k] / Math.max(k === "player" ? sz.y : Math.max(sz.x, sz.y, sz.z), 0.0001);
+    c.scale.setScalar(kk); c.position.set(-ct.x * kk, -b.min.y * kk, -ct.z * kk);
+    var w = new THREE.Group(); w.add(c);
+    return { o: w, anims: r.anims };
+  }
+};
+var PH = {
+  player: function (g, col) {
+    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 8), col, 1.05));
+    g.add(mesh(new THREE.SphereGeometry(0.26, 10, 8), 0xf1c27d, 1.7));
+    var legs = [];
+    [-0.15, 0.15].forEach(function (x) {
+      var p = new THREE.Group(); p.position.set(x, 0.6, 0);
+      p.add(mesh(new THREE.BoxGeometry(0.2, 0.6, 0.22), 0x2b3a67, -0.3)); g.add(p); legs.push(p);
+    });
+    g.userData.legs = legs;
+  },
+  house: function (g) {
+    g.add(mesh(new THREE.BoxGeometry(6, 4, 6), 0xe0cfa8, 2));
+    var rf = mesh(new THREE.ConeGeometry(5, 2.5, 4), 0x8b3a2f, 5.2); rf.rotation.y = Math.PI / 4; g.add(rf);
+  },
+  tree: function (g) {
+    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.4, 2.5, 6), 0x6b4423, 1.25, 0.95));
+    g.add(mesh(new THREE.ConeGeometry(2, 5, 8), 0x2e8b3d, 5, 0.9));
+  },
+  rock: function (g) { g.add(mesh(new THREE.DodecahedronGeometry(1.2), 0x808790, 0.8, 0.95)); },
+  tower: function (g) {
+    g.add(mesh(new THREE.CylinderGeometry(1.4, 1.8, 10, 8), 0x9aa3b5, 5));
+    g.add(mesh(new THREE.ConeGeometry(2.2, 2.5, 8), 0x5b4bb0, 11.2));
+  },
+  bridge: function (g) { g.add(mesh(new THREE.BoxGeometry(8, 0.3, 3), 0x8a6a3f, 0.15)); },
+  cow: function (g) { g.add(mesh(new THREE.BoxGeometry(1.5, 0.9, 0.7), 0xf2f2f2, 0.9)); },
+  enemy: function (g) { g.add(mesh(new THREE.SphereGeometry(0.7, 10, 8), 0xcc2244, 0.9)); },
+  chest: function (g) { g.add(mesh(new THREE.BoxGeometry(1, 0.7, 0.7), 0x9a6a2f, 0.35)); }
+};
+function placeholder(k, col) {
+  var g = new THREE.Group(); PH[k](g, col);
+  g.traverse(function (o) {
+    if (o.isMesh) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), new THREE.LineBasicMaterial({ color: 0xff8800 })));
+  });
+  return g;
+}
 
-  function setupSegment(containerId, key) {
-    var container = document.getElementById(containerId);
-    if (!container) { return; }
-    var buttons = container.querySelectorAll("button");
-    for (var i = 0; i < buttons.length; i++) {
-      buttons[i].addEventListener("click", function (event) {
-        var clicked = event.currentTarget;
-        for (var j = 0; j < buttons.length; j++) {
-          buttons[j].classList.remove("active");
+/* ================= Engine ================= */
+var Engine = {
+  r: null, s: null, c: null, raf: 0, paused: false, over: false, dim: "3D", yaw: 0,
+  joy: { x: 0, y: 0 }, key: { x: 0, y: 0 }, btn: { run: false }, jumpReq: false, actReq: false,
+  found: {}, miss: {},
+
+  stop: function () {
+    cancelAnimationFrame(this.raf);
+    if (this.s) this.s.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); });
+    if (this.r) { this.r.dispose(); if (this.r.domElement.parentNode) this.r.domElement.parentNode.removeChild(this.r.domElement); }
+    this.r = null; this.s = null; this.mixer = null;
+  },
+
+  start: function (spec, dim, qual) {
+    var E = this; E.stop();
+    if (!window.THREE) throw new Error("Three.js did not load. Check your internet connection and reload.");
+    var r;
+    try { r = new THREE.WebGLRenderer({ antialias: qual === "High", powerPreference: "high-performance" }); }
+    catch (x) { throw new Error("WebGL is not available on this device or browser."); }
+    r.setPixelRatio(qual === "Low" ? 0.75 : qual === "High" ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+    Q = qual;
+    if (qual !== "Low") { r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; }
+    $("view").appendChild(r.domElement);
+    E.r = r; E.dim = dim; E.spec = spec; E.found = {}; E.miss = {};
+
+    var env = spec.environment || {}, lay = spec.layout || {}, chr = spec.character || {};
+    var cm = spec.camera || {}, lt = spec.lighting || {};
+    E.chr = chr; E.cmd = clamp(cm.distance, 5, 14, 9); E.cmh = clamp(cm.height, 2, 8, 4);
+    var f = qual === "Low" ? 0.4 : qual === "High" ? 1 : 0.7;
+    function cnt(k, max, def) { return Math.round(clamp(lay[k], 0, max, def) * f); }
+
+    var half = clamp(env.size, 60, 140, 90) / 2; E.half = half;
+    var th = THEMES[env.theme] || THEMES.village, tm = TIMES[env.time] || TIMES.day;
+    var hor = tm.hor != null ? tm.hor : th.sky;
+    var s = new THREE.Scene(); E.s = s;
+    s.background = new THREE.Color(hor);
+    var fg = clamp(lt.fog, 0, 1, 0.3);
+    s.fog = new THREE.Fog(hor, (20 + (1 - fg) * 40) * (qual === "Low" ? 0.6 : 1), (60 + (1 - fg) * 120) * (qual === "Low" ? 0.6 : 1));
+    E.sunDir = new THREE.Vector3(tm.dir[0], tm.dir[1], tm.dir[2]);
+    E.dome = makeSky(tm.top, hor, E.sunDir); s.add(E.dome);
+    s.add(new THREE.HemisphereLight(0xffffff, 0x445566, clamp(lt.ambient, 0.1, 1.2, 0.6) * (qual === "Low" ? 1 : 0.7)));
+    var sun = new THREE.DirectionalLight(tm.lc, clamp(lt.sun, 0.3, 2.5, 1.2) * tm.sun * (qual === "Low" ? 1 : 1.2));
+    var shOn = qual !== "Low" && lt.shadows !== false;
+    r.shadowMap.enabled = shOn; r.shadowMap.type = qual === "High" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    sun.castShadow = shOn; sun.shadow.mapSize.set(qual === "High" ? 2048 : 1024, qual === "High" ? 2048 : 1024);
+    var sc = sun.shadow.camera; sc.left = -32; sc.right = 32; sc.top = 32; sc.bottom = -32; sc.near = 1; sc.far = 160;
+    s.add(sun); s.add(sun.target); E.sun = sun;
+
+    E.cam2d = dim === "2D";
+    E.c = E.cam2d ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200) : new THREE.PerspectiveCamera(clamp(cm.fov, 50, 80, 62), 1, 0.1, 300);
+    if (E.cam2d) E.c.up.set(0, 0, -1);
+    E.resize();
+
+    var R = rng(hash(String(spec.title || "game"))), R0 = rng(7);
+    E.solids = []; E.movers = []; E.coins = []; E.enemies = []; E.chests = []; E.kills = 0; E.opened = 0; E.got = 0; E.reached = false;
+
+    /* --- terrain --- */
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), mat(hexCol(env.groundColor, th.g), 0.95));
+    if (qual !== "Low") ground.material.map = noiseTex(half / 5, R0);
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+    function plane(w, d, x, z, c, y, ro) {
+      var p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(c, ro)); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); p.receiveShadow = true; s.add(p); return p;
+    }
+    var roadCol = env.theme === "desert" || env.theme === "snow" ? 0x7a6a50 : 0x3a3d45;
+    plane(half * 2, 6, 0, 0, roadCol, 0.02, 0.6); plane(6, half * 2, 0, 0, roadCol, 0.021, 0.6);
+    var rx = -half * 0.5, riverOn = env.river !== false, pondOn = env.pond !== false;
+    var pcx = half * 0.5, pcz = half * 0.5;
+    if (riverOn) {
+      var wm = plane(6, half * 2, rx, 0, 0x2f8fd6, 0.05, 0.1); if (wm.material.metalness !== undefined) wm.material.metalness = 0.3;
+      for (var z = -half + 1; z < half; z += 2) { if (Math.abs(z) > 4.2) E.solids.push({ x: rx, z: z, r: 2.4 }); }
+    }
+    if (pondOn) {
+      var pd = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 0.1, 24), mat(0x2f8fd6, 0.1, 0.3)); pd.position.set(pcx, 0.06, pcz); s.add(pd);
+      E.solids.push({ x: pcx, z: pcz, r: 6 });
+    }
+    function onRoad(x, z) { return Math.abs(x) < 5 || Math.abs(z) < 5; }
+    function badSpot(x, z) {
+      if (riverOn && Math.abs(x - rx) < 5) return true;
+      if (pondOn && Math.hypot(x - pcx, z - pcz) < 9) return true;
+      return false;
+    }
+    function free(x, z, rad) {
+      for (var i = 0; i < E.solids.length; i++) { var so = E.solids[i]; if (Math.hypot(x - so.x, z - so.z) < so.r + rad) return false; }
+      return true;
+    }
+    function spawn(key, x, z, rot, rad, col) {
+      var a = Assets.make(key), g;
+      if (a) { g = a.o; E.found[key] = 1; } else { g = placeholder(key, col); E.miss[key] = 1; }
+      g.position.set(x, 0, z); g.rotation.y = rot || 0; s.add(g);
+      if (rad) E.solids.push({ x: x, z: z, r: rad });
+      return g;
+    }
+    function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+    /* --- houses in rows along both roads, facing the road --- */
+    var slots = [], t;
+    for (t = 16; t < half - 8; t += 14) {
+      [-1, 1].forEach(function (a) {
+        [-1, 1].forEach(function (b) {
+          slots.push([a * t, b * 10, b > 0 ? Math.PI : 0]);
+          slots.push([b * 10, a * t, b > 0 ? -Math.PI / 2 : Math.PI / 2]);
+        });
+      });
+    }
+    slots = shuffle(slots.filter(function (p) { return !badSpot(p[0], p[1]) && Math.abs(p[0] - rx) > 8; }));
+    var nH = Math.min(cnt("houses", 24, 8), slots.length), i;
+    for (i = 0; i < nH; i++) spawn("house", slots[i][0], slots[i][1], slots[i][2], 4);
+
+    /* --- chests next to unused house slots --- */
+    var nC = Math.min(cnt("chests", 8, 3), slots.length - nH);
+    for (i = 0; i < nC; i++) {
+      var sl = slots[nH + i], cx = sl[0] * (Math.abs(sl[0]) < 11 ? 1 : 1), cz = sl[1];
+      if (Math.abs(sl[1]) === 10) cz = sl[1] * 0.55; else cx = sl[0] * 0.55;
+      var cg = spawn("chest", cx, cz, 0, 0.8); E.chests.push({ o: cg, x: cx, z: cz, open: false });
+    }
+
+    /* --- fields (NE quadrant), towers (corners), bridge --- */
+    var fl = stripeTex(), nF = Math.min(Math.round(clamp(lay.fields, 0, 6, 2) * f + 0.5), 6);
+    for (i = 0; i < nF; i++) {
+      var fx = 18 + (i % 2) * 15, fz = -(16 + Math.floor(i / 2) * 13);
+      if (fx + 6 > half - 2 || -fz + 5 > half - 2) continue;
+      var fp = plane(12, 10, fx, fz, 0xffffff, 0.03, 0.95); fp.material.map = fl; fp.material.needsUpdate = true;
+    }
+    var corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], tw = [];
+    for (i = 0; i < Math.min(cnt("towers", 4, 2) || (clamp(lay.towers, 0, 4, 2) ? 1 : 0), 4); i++) {
+      var tx = corners[i][0] * (half - 8), tz = corners[i][1] * (half - 8);
+      spawn("tower", tx, tz, 0, 2.6); tw.push([tx, tz]);
+    }
+    if (riverOn) spawn("bridge", rx, 0, 0, 0);
+
+    /* --- trees: forest clusters in the outer ring --- */
+    var centers = [], nT = cnt("trees", 120, 40), tries = 0;
+    for (i = 0; i < 6; i++) {
+      var ang = R() * 6.283, d0 = half * (0.6 + R() * 0.25);
+      centers.push([Math.cos(ang) * d0, Math.sin(ang) * d0]);
+    }
+    for (i = 0; i < nT && tries < nT * 6; tries++) {
+      var cc = centers[Math.floor(R() * centers.length)], x = cc[0] + (R() - 0.5) * 16, z = cc[1] + (R() - 0.5) * 16;
+      if (Math.abs(x) > half - 2 || Math.abs(z) > half - 2 || Math.hypot(x, z) < half * 0.4 || onRoad(x, z) || badSpot(x, z) || !free(x, z, 1.6)) continue;
+      spawn("tree", x, z, R() * 6.28, 0.9); i++;
+    }
+    /* --- rocks --- */
+    var nR = cnt("rocks", 30, 10);
+    for (i = 0, tries = 0; i < nR && tries < nR * 8; tries++) {
+      var rxp = (R() * 2 - 1) * (half - 4), rzp = (R() * 2 - 1) * (half - 4);
+      if (onRoad(rxp, rzp) || badSpot(rxp, rzp) || !free(rxp, rzp, 1.6) || Math.hypot(rxp, rzp) < 10) continue;
+      spawn("rock", rxp, rzp, R() * 6.28, 1.3); i++;
+    }
+    /* --- animals graze in a pasture --- */
+    var pax = -half * 0.25, paz = half * 0.45, nA = cnt("animals", 12, 5);
+    for (i = 0; i < nA; i++) {
+      (function () {
+        var ax = pax + (R() - 0.5) * 14, az = paz + (R() - 0.5) * 14, g = spawn("cow", ax, az, 0, 0), h = R() * 6.28, tt = 0;
+        E.movers.push(function (dt) {
+          tt -= dt; if (tt <= 0) { h = R() * 6.28; tt = 1 + R() * 3; }
+          var nx = g.position.x + Math.sin(h) * 1.2 * dt, nz = g.position.z + Math.cos(h) * 1.2 * dt;
+          if (Math.hypot(nx - pax, nz - paz) < 11) { g.position.x = nx; g.position.z = nz; } else { h += 2.5; }
+          g.rotation.y = h - Math.PI / 2;
+        });
+      })();
+    }
+    /* --- coins along the roads --- */
+    var nCo = cnt("coins", 40, 12);
+    var cpts = [];
+    for (i = 0; i < nCo + 20; i++) {
+      var tt2 = (R() * 2 - 1) * (half - 6), alongX = R() < 0.5;
+      var px = alongX ? tt2 : (R() < 0.5 ? -1.5 : 1.5), pz = alongX ? (R() < 0.5 ? -1.5 : 1.5) : tt2;
+      if (riverOn && Math.abs(px - rx) < 5) continue;
+      if (Math.hypot(px, pz) < 4) continue;
+      cpts.push([px, pz]);
+    }
+    for (i = 0; i < Math.min(nCo, cpts.length); i++) {
+      var cn = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 14), 0xffc83d, 1, 0.3, 0.8);
+      cn.rotation.x = Math.PI / 2; var cgp = new THREE.Group(); cgp.add(cn); cgp.position.set(cpts[i][0], 0, cpts[i][1]); s.add(cgp); E.coins.push(cgp);
+    }
+    /* --- enemies in the outskirts --- */
+    var nE = cnt("enemies", 10, 3);
+    for (i = 0, tries = 0; i < nE && tries < nE * 10; tries++) {
+      var ea = R() * 6.283, ed = half * (0.55 + R() * 0.3), ex = Math.cos(ea) * ed, ez = Math.sin(ea) * ed;
+      if (onRoad(ex, ez) || badSpot(ex, ez) || !free(ex, ez, 2)) continue;
+      E.enemies.push({ o: spawn("enemy", ex, ez, 0, 0), hp: 2, cd: 0 }); i++;
+    }
+    /* --- marker for "reach" missions (a plain glowing beam, not a model) --- */
+    var bpos = tw.length ? tw[0] : [0, -(half - 10)];
+    E.beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 16, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    E.beacon.position.set(bpos[0], 8, bpos[1] + (tw.length ? 4 : 0)); E.bpos = [E.beacon.position.x, E.beacon.position.z]; s.add(E.beacon);
+
+    /* --- player --- */
+    var pa = Assets.make("player"), pg;
+    E.mixer = null; E.legs = null; E.acts = {}; E.state = "";
+    if (pa) {
+      pg = pa.o; E.found.player = 1;
+      if (pa.anims.length) {
+        E.mixer = new THREE.AnimationMixer(pg);
+        var rules = { idle: /idle|stand/i, walk: /walk/i, run: /run|sprint/i, jump: /jump/i };
+        Object.keys(rules).forEach(function (k) {
+          for (var q = 0; q < pa.anims.length; q++) { if (rules[k].test(pa.anims[q].name)) { E.acts[k] = E.mixer.clipAction(pa.anims[q]); break; } }
+        });
+      }
+    } else { pg = placeholder("player", hexCol(chr.shirtColor, 0xe24a4a)); E.miss.player = 1; E.legs = pg.userData.legs; }
+    pg.position.set(0, 0, 6); s.add(pg); E.player = pg;
+
+    /* --- missions (targets are limited to what exists in the world) --- */
+    var lim = { collect: E.coins.length, defeat: E.enemies.length, open: E.chests.length, reach: 1 };
+    E.mis = (Array.isArray(spec.missions) ? spec.missions : []).slice(0, 4).filter(function (m) { return m && lim[m.type] > 0; }).map(function (m) {
+      return { type: m.type, label: String(m.label || m.type).slice(0, 60), target: Math.min(Math.round(clamp(m.target, 1, 40, 5)), lim[m.type]), p: 0, done: false };
+    });
+    if (!E.mis.length) E.mis = [{ type: "reach", label: "Reach the glowing marker", target: 1, p: 0, done: false }];
+
+    E.hp = 5; E.t = 0; E.hurt = 0; E.vy = 0; E.yaw = 0; E.over = false; E.paused = false; E.acd = 0; E.hudT = 0;
+    $("bPause").textContent = "Pause"; $("over").classList.add("hidden");
+    var btns = (spec.controls && spec.controls.buttons) || ["jump", "action", "run"];
+    $("bJump").classList.toggle("hidden", btns.indexOf("jump") < 0);
+    $("bAct").classList.toggle("hidden", btns.indexOf("action") < 0);
+    $("bRun").classList.toggle("hidden", btns.indexOf("run") < 0);
+    E.clock = new THREE.Clock(); E.hud(); E.loop();
+  },
+
+  resize: function () {
+    var E = this, v = $("view"), w = v.clientWidth || 300, h = v.clientHeight || 300;
+    if (!E.r || !E.c) return;
+    E.r.setSize(w, h);
+    var a = w / h;
+    if (E.cam2d) { E.c.left = -16 * a; E.c.right = 16 * a; E.c.top = 16; E.c.bottom = -16; } else E.c.aspect = a;
+    E.c.updateProjectionMatrix();
+  },
+
+  loop: function () {
+    var E = this;
+    E.raf = requestAnimationFrame(function () { E.loop(); });
+    var dt = Math.min(E.clock.getDelta(), 0.05);
+    if (!E.over && !E.paused) E.update(dt);
+    E.r.render(E.s, E.c);
+  },
+
+  hud: function () {
+    var E = this, n = Object.keys(E.miss).length;
+    $("hud").textContent = "HP " + Math.max(E.hp, 0) + "/5   Coins " + E.got + (n ? "   Placeholders: " + n : "");
+    var m = $("mis"); m.textContent = "";
+    E.mis.forEach(function (x) {
+      var d = document.createElement("div"); d.textContent = (x.done ? "[x] " : "[ ] ") + x.label + " (" + Math.min(x.p, x.target) + "/" + x.target + ")"; m.appendChild(d);
+    });
+  },
+
+  end: function (win) {
+    this.over = true;
+    $("otext").textContent = win ? "All missions complete! You win." : "Game over.";
+    $("over").classList.remove("hidden");
+  },
+
+  update: function (dt) {
+    var E = this, P = E.player, sp = clamp(E.chr.speed, 3, 9, 5) * (E.btn.run ? 1.6 : 1);
+    E.t += dt; E.hurt = Math.max(0, E.hurt - dt); E.acd = Math.max(0, E.acd - dt); E.hudT += dt;
+    var ix = E.joy.x + E.key.x, iz = E.joy.y + E.key.y, len = Math.hypot(ix, iz);
+    if (len > 1) { ix /= len; iz /= len; }
+    var c = Math.cos(E.yaw), sn = Math.sin(E.yaw), dx = ix * c + iz * sn, dz = -ix * sn + iz * c, moving = len > 0.05;
+    E.movers.forEach(function (u) { u(dt); });
+    if (moving) { P.position.x += dx * sp * dt; P.position.z += dz * sp * dt; P.rotation.y = Math.atan2(dx, dz); }
+    E.solids.forEach(function (so) {
+      var ox = P.position.x - so.x, oz = P.position.z - so.z, d = Math.hypot(ox, oz), m = so.r + 0.45;
+      if (d < m && d > 0.0001) { P.position.x += ox / d * (m - d); P.position.z += oz / d * (m - d); }
+    });
+    P.position.x = clamp(P.position.x, -E.half + 1, E.half - 1); P.position.z = clamp(P.position.z, -E.half + 1, E.half - 1);
+    if (E.jumpReq && P.position.y <= 0.001) E.vy = clamp(E.chr.jump, 3, 8, 5) * 1.8;
+    E.jumpReq = false; E.vy -= 22 * dt; P.position.y += E.vy * dt;
+    if (P.position.y <= 0) { P.position.y = 0; E.vy = 0; }
+    var air = P.position.y > 0.05;
+
+    /* animation: real clips when the GLB has them, otherwise placeholder legs */
+    if (E.mixer) {
+      var want = air && E.acts.jump ? "jump" : moving ? (E.btn.run && E.acts.run ? "run" : (E.acts.walk ? "walk" : "run")) : "idle";
+      if (want !== E.state && E.acts[want]) {
+        var nxt = E.acts[want], prev = E.acts[E.state];
+        nxt.reset().play(); if (prev) prev.crossFadeTo(nxt, 0.2, false); E.state = want;
+      }
+      E.mixer.update(dt);
+    } else if (E.legs) {
+      var sw = moving && !air ? Math.sin(E.t * (E.btn.run ? 15 : 10)) * 0.8 : 0; E.legs[0].rotation.x = sw; E.legs[1].rotation.x = -sw;
+    }
+
+    /* interaction */
+    if (E.actReq && E.acd <= 0) {
+      E.acd = 0.4; var done = false;
+      for (var i = 0; i < E.chests.length && !done; i++) {
+        var ch = E.chests[i];
+        if (!ch.open && Math.hypot(ch.x - P.position.x, ch.z - P.position.z) < 2.6) { ch.open = true; ch.o.rotation.x = -0.35; E.opened++; E.got += 3; done = true; }
+      }
+      for (var j = 0; j < E.enemies.length && !done; j++) {
+        var en = E.enemies[j], ex = en.o.position.x - P.position.x, ez = en.o.position.z - P.position.z, ed = Math.hypot(ex, ez);
+        if (ed < 2.8) {
+          en.hp--; if (ed > 0.01) { en.o.position.x += ex / ed * 1.5; en.o.position.z += ez / ed * 1.5; }
+          if (en.hp <= 0) { E.s.remove(en.o); E.enemies.splice(j, 1); E.kills++; } done = true;
         }
-        clicked.classList.add("active");
-        state[key] = clicked.getAttribute("data-value");
-      });
-    }
-  }
-
-  setupSegment("segDimension", "dimension");
-  setupSegment("segQuality", "quality");
-  setupSegment("segPlatform", "platform");
-
-  function showLoading(isLoading) {
-    if (isLoading) {
-      loadingBox.classList.remove("hidden");
-      generateBtn.disabled = true;
-      generateBtn.textContent = "Generating...";
-    } else {
-      loadingBox.classList.add("hidden");
-      generateBtn.disabled = false;
-      generateBtn.textContent = "Generate";
-    }
-  }
-
-  function showError(message) {
-    errorBox.innerHTML = "";
-    var strong = document.createElement("strong");
-    strong.textContent = "Error: ";
-    errorBox.appendChild(strong);
-    errorBox.appendChild(document.createTextNode(message));
-    errorBox.classList.remove("hidden");
-  }
-
-  function clearMessages() {
-    errorBox.classList.add("hidden");
-    errorBox.innerHTML = "";
-    resultCard.classList.add("hidden");
-    resultText.textContent = "";
-    resultChips.innerHTML = "";
-  }
-
-  function addChip(text) {
-    var chip = document.createElement("span");
-    chip.className = "chip";
-    chip.textContent = text;
-    resultChips.appendChild(chip);
-  }
-
-  function showResult(text) {
-    resultText.textContent = text;
-    resultChips.innerHTML = "";
-    addChip(state.dimension);
-    addChip("Graphics: " + state.quality);
-    addChip(state.platform);
-    resultCard.classList.remove("hidden");
-    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function buildPrompt(idea) {
-    return (
-      "Game idea: " + idea + "\n" +
-      "Game type: " + state.dimension + "\n" +
-      "Graphics quality: " + state.quality + "\n" +
-      "Target platform: " + state.platform + "\n\n" +
-      "Create a clear game design plan for this idea. Include: " +
-      "1) Game concept and story, " +
-      "2) Core gameplay mechanics, " +
-      "3) Main features, " +
-      "4) Art style and graphics suggestions for the chosen quality level, " +
-      "5) Controls suited to the chosen platform, " +
-      "6) Recommended tools or engine, " +
-      "7) Step-by-step development plan."
-    );
-  }
-
-  async function generate() {
-    clearMessages();
-
-    var idea = ideaInput.value.trim();
-    if (idea === "") {
-      showError("Please write your game idea first.");
-      ideaInput.focus();
-      return;
-    }
-
-    showLoading(true);
-
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
-
-    try {
-      var res = await fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: buildPrompt(idea) }),
-        signal: controller.signal
-      });
-
-      var rawText = await res.text();
-      var data = null;
-      try {
-        data = JSON.parse(rawText);
-      } catch (parseError) {
-        data = null;
       }
-
-      if (!res.ok) {
-        var serverMsg = "";
-        if (data && data.error) { serverMsg = data.error; }
-        if (data && data.details) { serverMsg += " (" + data.details + ")"; }
-        if (serverMsg === "") { serverMsg = "Server returned status " + res.status + "."; }
-        showError(serverMsg);
-        return;
-      }
-
-      if (!data) {
-        showError("The AI Brain returned an unexpected reply (not JSON). Check that the Worker code is deployed.");
-        return;
-      }
-
-      if (data.success === false) {
-        showError(data.error || "The AI Brain reported an unknown error.");
-        return;
-      }
-
-      if (typeof data.response !== "string" || data.response.trim() === "") {
-        showError("The AI Brain returned an empty response. Please try again.");
-        return;
-      }
-
-      showResult(data.response);
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        showError("The request took too long (over 60 seconds). Please try again.");
-      } else {
-        showError(
-          "Could not connect to the AI Brain. Check your internet connection, " +
-          "and make sure the Worker is deployed at: " + WORKER_URL
-        );
-      }
-    } finally {
-      clearTimeout(timer);
-      showLoading(false);
     }
+    E.actReq = false;
+
+    for (var k = E.coins.length - 1; k >= 0; k--) {
+      var co = E.coins[k]; co.rotation.y += dt * 3;
+      if (Math.hypot(co.position.x - P.position.x, co.position.z - P.position.z) < 1.3) { E.s.remove(co); E.coins.splice(k, 1); E.got++; }
+    }
+    E.enemies.forEach(function (en) {
+      var ex = P.position.x - en.o.position.x, ez = P.position.z - en.o.position.z, d = Math.hypot(ex, ez);
+      if (d < 18 && d > 0.01) { en.o.position.x += ex / d * 2.2 * dt; en.o.position.z += ez / d * 2.2 * dt; en.o.rotation.y = Math.atan2(ex, ez); }
+      if (d < 1.3 && E.hurt <= 0) { E.hp--; E.hurt = 1; }
+    });
+    if (!E.reached && Math.hypot(P.position.x - E.bpos[0], P.position.z - E.bpos[1]) < 3.5) E.reached = true;
+
+    /* missions */
+    var all = true;
+    E.mis.forEach(function (m) {
+      m.p = m.type === "collect" ? E.got : m.type === "defeat" ? E.kills : m.type === "open" ? E.opened : (E.reached ? 1 : 0);
+      m.done = m.p >= m.target; if (!m.done) all = false;
+    });
+    if (E.hudT > 0.25) { E.hudT = 0; E.hud(); }
+
+    /* camera: third person behind the player, or top-down for 2D */
+    var cam = E.c;
+    if (E.cam2d) { cam.position.set(P.position.x, 40, P.position.z); cam.lookAt(P.position.x, 0, P.position.z); }
+    else {
+      var want3 = new THREE.Vector3(P.position.x + Math.sin(E.yaw) * E.cmd, P.position.y + E.cmh, P.position.z + Math.cos(E.yaw) * E.cmd);
+      cam.position.lerp(want3, 1 - Math.pow(0.0005, dt)); cam.lookAt(P.position.x, P.position.y + 1.4, P.position.z);
+    }
+    E.sun.position.copy(E.sunDir).add(P.position); E.sun.target.position.copy(P.position); E.dome.position.copy(P.position);
+    E.beacon.material.opacity = 0.25 + Math.sin(E.t * 3) * 0.1;
+    if (E.hp <= 0) { E.hud(); E.end(false); } else if (all) { E.hud(); E.end(true); }
   }
+};
 
-  function copyResult() {
-    var text = resultText.textContent || "";
-    if (text === "") { return; }
-
-    function done() {
-      copyBtn.textContent = "Copied!";
-      setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500);
-    }
-
-    function fallbackCopy() {
-      var temp = document.createElement("textarea");
-      temp.value = text;
-      temp.style.position = "fixed";
-      temp.style.opacity = "0";
-      document.body.appendChild(temp);
-      temp.select();
-      try { document.execCommand("copy"); done(); } catch (e) { copyBtn.textContent = "Copy failed"; }
-      document.body.removeChild(temp);
-    }
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
-    } else {
-      fallbackCopy();
-    }
+/* ================= Controls ================= */
+function bindControls() {
+  var j = $("joy"), k = $("knob"), jid = null;
+  function mv(e) {
+    var b = j.getBoundingClientRect(), Rr = b.width / 2;
+    var x = (e.clientX - b.left - Rr) / Rr, y = (e.clientY - b.top - Rr) / Rr, l = Math.hypot(x, y);
+    if (l > 1) { x /= l; y /= l; }
+    Engine.joy.x = x; Engine.joy.y = y; k.style.transform = "translate(" + (x * Rr * 0.55) + "px," + (y * Rr * 0.55) + "px)";
   }
+  function up(e) { if (e.pointerId !== jid) return; jid = null; Engine.joy.x = 0; Engine.joy.y = 0; k.style.transform = "translate(0,0)"; }
+  j.addEventListener("pointerdown", function (e) { jid = e.pointerId; j.setPointerCapture(jid); mv(e); e.preventDefault(); });
+  j.addEventListener("pointermove", function (e) { if (e.pointerId === jid) mv(e); });
+  j.addEventListener("pointerup", up); j.addEventListener("pointercancel", up);
 
-  generateBtn.addEventListener("click", generate);
-  copyBtn.addEventListener("click", copyResult);
+  $("bJump").addEventListener("pointerdown", function (e) { Engine.jumpReq = true; e.preventDefault(); });
+  $("bAct").addEventListener("pointerdown", function (e) { Engine.actReq = true; e.preventDefault(); });
+  var rb = $("bRun");
+  rb.addEventListener("pointerdown", function (e) { Engine.btn.run = true; rb.setPointerCapture(e.pointerId); e.preventDefault(); });
+  function rUp() { Engine.btn.run = false; }
+  rb.addEventListener("pointerup", rUp); rb.addEventListener("pointercancel", rUp);
+
+  var v = $("view"), did = null, lx = 0;
+  v.addEventListener("pointerdown", function (e) { if (Engine.dim !== "3D") return; did = e.pointerId; lx = e.clientX; v.setPointerCapture(did); });
+  v.addEventListener("pointermove", function (e) { if (e.pointerId === did) { Engine.yaw -= (e.clientX - lx) * 0.008; lx = e.clientX; } });
+  v.addEventListener("pointerup", function () { did = null; }); v.addEventListener("pointercancel", function () { did = null; });
+
+  var K = {};
+  function kk() {
+    Engine.key.x = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0);
+    Engine.key.y = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
+  }
+  window.addEventListener("keydown", function (e) {
+    var key = e.key.toLowerCase(); K[key] = true;
+    if (key === " ") { Engine.jumpReq = true; e.preventDefault(); } if (key === "e") Engine.actReq = true;
+    if (key === "shift") Engine.btn.run = true; kk();
+  });
+  window.addEventListener("keyup", function (e) { K[e.key.toLowerCase()] = false; if (e.key === "Shift") Engine.btn.run = false; kk(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { Engine.resize(); }).observe($("view"));
+  window.addEventListener("resize", function () { Engine.resize(); });
+
+  $("bPause").addEventListener("click", function () { if (!Engine.s || Engine.over) return; Engine.paused = !Engine.paused; $("bPause").textContent = Engine.paused ? "Resume" : "Pause"; });
+  $("bRestart").addEventListener("click", restart); $("again").addEventListener("click", restart);
+  $("bFull").addEventListener("click", function () {
+    var st = $("stage");
+    if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else if (st.requestFullscreen) { st.requestFullscreen().catch(function () { setMsg("Fullscreen is not allowed on this browser.", "err"); }); }
+    else if (st.webkitRequestFullscreen) { st.webkitRequestFullscreen(); }
+    else { setMsg("Fullscreen is not supported on this browser.", "err"); }
+  });
+}
+function restart() { if (cur) { try { Engine.start(cur.spec, cur.dim, cur.q); } catch (e) { setMsg(e.message, "err"); } } }
+
+/* ================= UI helpers ================= */
+function setSeg(id, key, val) {
+  var bs = $(id).querySelectorAll("button");
+  for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("active", bs[i].getAttribute("data-v") === val);
+  opt[key] = val;
+}
+function segInit(id, key) {
+  var bs = $(id).querySelectorAll("button");
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener("click", function (e) { setSeg(id, key, e.currentTarget.getAttribute("data-v")); });
+}
+function setMsg(text, type) {
+  var m = $("msg"); m.className = text ? type : "hidden"; m.textContent = "";
+  if (type === "busy" && text) { var sp = document.createElement("span"); sp.className = "sp"; m.appendChild(sp); }
+  m.appendChild(document.createTextNode(text || ""));
+}
+function busy(on) { ["gen", "upd"].forEach(function (id) { $(id).disabled = on; }); $("gen").textContent = on ? "Generating..." : "Generate Game"; }
+function report() {
+  var used = {}, keys = Object.keys(FIT), got = [], miss = [];
+  keys.forEach(function (k) { if (Engine.found[k]) got.push(k); if (Engine.miss[k]) miss.push(k); });
+  return "Loaded from GLB: " + (got.join(", ") || "none") + "\nMissing, placeholder shown (orange outlines): " + (miss.join(", ") || "none") +
+    "\n\nAdd a model by uploading models/<name>.glb to your GitHub repo (names: " + keys.join(", ") + ").\nAnimated player clips are matched by name: idle, walk, run, jump.";
+}
+async function play(spec, dim, qual) {
+  var keys = (Array.isArray(spec.assets) ? spec.assets : []).map(function (a) { return a && a.key; }).filter(function (k) { return FIT[k]; });
+  if (keys.indexOf("player") < 0) keys.push("player");
+  await Assets.load(keys);
+  $("stageCard").classList.remove("hidden");
+  Engine.start(spec, dim, qual);
+  cur = { spec: spec, dim: dim, q: qual };
+  $("specJson").textContent = JSON.stringify(spec, null, 2);
+  $("assetBox").textContent = report();
+  $("stageCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ================= AI Brain ================= */
+async function generate(update) {
+  var idea = $("idea").value.trim();
+  if (!idea) { setMsg("Write your game idea first.", "err"); return; }
+  if (update && !cur) { setMsg("There is no current game yet. Generate or load a game first.", "err"); return; }
+  busy(true); setMsg(update ? "AI Brain is updating your game..." : "AI Brain is designing your game...", "busy");
+  var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, 90000);
+  try {
+    var body = { mode: "game", prompt: idea, dimension: opt.dim, quality: opt.q, platform: opt.plat };
+    if (update) body.currentSpec = cur.spec;
+    var res = await fetch(WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    var raw = await res.text(), data = null;
+    try { data = JSON.parse(raw); } catch (e) { data = null; }
+    if (!res.ok || !data || data.success === false || !data.spec) {
+      throw new Error(data && data.error ? data.error + (data.details ? " (" + data.details + ")" : "") : "Server returned status " + res.status + ". Make sure the latest worker.js is deployed.");
+    }
+    await play(data.spec, opt.dim, opt.q);
+    var n = Object.keys(Engine.miss).length;
+    setMsg("Scene built from the spec the AI Brain generated." + (n ? "\n" + n + " asset(s) have no GLB file yet, so orange-outlined placeholders are shown. See the Asset report." : "\nAll assets loaded from GLB files."), "ok");
+  } catch (err) {
+    if (err && err.name === "AbortError") setMsg("The request took longer than 90 seconds. Try again.", "err");
+    else if (err && err.name === "TypeError") setMsg("Could not reach the AI Brain (network or CORS). Details: " + err.message + "\nOpen this page over https, for example from Cloudflare Pages.", "err");
+    else setMsg(err && err.message ? err.message : String(err), "err");
+  } finally { clearTimeout(tm); busy(false); }
+}
+
+/* ================= Saved projects ================= */
+function readSaves() { try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) { return []; } }
+function writeSaves(a) { try { localStorage.setItem(STORE, JSON.stringify(a)); return true; } catch (e) { setMsg("Could not save on this device: " + e.message, "err"); return false; } }
+function refreshSaves() {
+  var a = readSaves(), s = $("saved"); s.innerHTML = "";
+  if (!a.length) { var o = document.createElement("option"); o.textContent = "No saved games yet"; o.value = ""; s.appendChild(o); return; }
+  a.forEach(function (p, i) { var o = document.createElement("option"); o.value = String(i); o.textContent = p.spec.title + " (" + p.dim + ", " + p.q + ")"; s.appendChild(o); });
+}
+
+/* ================= Wire up ================= */
+segInit("sDim", "dim"); segInit("sQ", "q"); segInit("sPlat", "plat");
+bindControls(); refreshSaves();
+$("gen").addEventListener("click", function () { generate(false); });
+$("upd").addEventListener("click", function () { generate(true); });
+$("save").addEventListener("click", function () {
+  if (!cur) return;
+  var a = readSaves(); a.unshift({ spec: cur.spec, dim: cur.dim, q: cur.q }); a = a.slice(0, 20);
+  if (writeSaves(a)) { refreshSaves(); setMsg("Saved on this device.", "ok"); }
+});
+$("load").addEventListener("click", function () {
+  var p = readSaves()[Number($("saved").value)];
+  if (!p) { setMsg("Nothing selected to load.", "err"); return; }
+  setSeg("sDim", "dim", p.dim); setSeg("sQ", "q", p.q);
+  play(p.spec, p.dim, p.q).then(function () { setMsg("Loaded saved game.", "ok"); }).catch(function (e) { setMsg(e.message, "err"); });
+});
+$("del").addEventListener("click", function () {
+  var a = readSaves(), i = Number($("saved").value);
+  if (!a[i]) return; a.splice(i, 1); writeSaves(a); refreshSaves();
+});
 })();
 </script>
 </body>
